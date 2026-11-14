@@ -2,6 +2,15 @@
 
 Telly is the CS147 / CS147L high-fidelity prototype for farmers market vendors. The web demo opens with Jenny’s Farm and four sample posts.
 
+## What changed in the high-fi prototype
+
+- **Studio** now brings drafts, upcoming posts, and the weekly calendar into one place. Open a scheduled post to edit or delete it.
+- **Post creation** supports notes, editable voice transcripts, uploaded or sample photos, caption editing, and previews for each destination.
+- **Inbox** separates incoming questions from sent replies. Edit a suggestion before sending, save it for reuse, or edit and delete a sent reply.
+- **Stall** supports farm profile edits, market days, team members, and demo account connections. Save confirmations and transitions respect reduced-motion preferences.
+
+**Backend status.** The web demo saves changes in local browser storage. Dictation uses the browser’s speech recognition where supported. Account connections, publishing, scheduled delivery, and replies are simulated. Shared storage and a live external integration are still open.
+
 ## Run the team demo
 
 From the repository root, use Node 22.23.3 (see `.nvmrc`).
@@ -19,7 +28,7 @@ Open the local URL Expo prints. A fresh browser profile starts with the original
 2. In Inbox, open a customer question, edit the suggested reply, and send it. The reply appears under Sent.
 3. In Studio, start with Talk, Photo, or Type. Add material, write a caption, and schedule the post for a market day. The photo picker includes four bundled farm images.
 
-Stall lets you edit the farm profile, market days, sample accounts, and team members. Social publishing, scheduling, and customer replies are simulated. Browser dictation uses speech recognition when available and accepts typed transcripts. Native launch has not been verified.
+The verified demo target is the web browser. Native launch verification is pending.
 
 ## Verify the web build
 
