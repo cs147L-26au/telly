@@ -1,55 +1,44 @@
 # Telly
 
-CS 147L final project · Autumn 2026
+Telly is the CS147 / CS147L high-fidelity prototype for farmers market vendors. The web demo opens with Jenny’s Farm and four sample posts.
 
-Built from the official course starter using **Expo SDK 58**, **React Native**, **TypeScript**, and **Expo Router**. The repository currently contains the starter app; project features are still to be implemented.
+## Run the team demo
 
-## Quick start
-
-Use **Node.js 22.23.3** (specified in `.nvmrc`) and npm.
+From the repository root, use Node 22.23.3 (see `.nvmrc`).
 
 ```sh
-git clone git@github.com:cs147L-26au/telly.git
-cd telly
 npm ci
-npm start
+npm run web
 ```
 
-Install an SDK 58-compatible version of Expo Go on your phone, keep it on the same Wi-Fi as your computer, and scan the QR code. If the network blocks the connection, use:
+Open the local URL Expo prints. A fresh browser profile starts with the original sample data. Changes persist in that browser.
+
+## Try the three tasks
+
+1. In Studio, open the wildflower honey draft, edit the caption, choose destinations, and share or schedule it.
+2. In Inbox, open a customer question, edit the suggested reply, and send it. The reply appears under Sent.
+3. In Studio, start with Talk, Photo, or Type. Add material, write a caption, and schedule the post for a market day. The photo picker includes four bundled farm images.
+
+Stall lets you edit the farm profile, market days, sample accounts, and team members. Social publishing, scheduling, and customer replies are simulated. Browser dictation uses speech recognition when available and accepts typed transcripts. Native launch has not been verified.
+
+## Verify the web build
 
 ```sh
-npm run start:tunnel
+npm run typecheck
+node --test tests/state.test.mjs
+npm run build:web
 ```
 
-## Project structure
+The export is in `dist/`. The browser walkthrough and dictation checks in `tests/` use Playwright and Chrome against a served export.
 
-```text
-src/app/
-  _layout.tsx       Navigation layout
-  index.tsx         Initial screen
-assets/             App icon and splash artwork
-app.json            Expo configuration
-eas.json           Development and preview build profiles
-```
+## Heuristic evaluation scope
 
-Keep reusable components, helpers, and API/database code outside `src/app/`.
+Implement every severity 3 and 4 fix after the team's UI decisions. Consider severity 1 and 2 only when the team agrees and the fix is very easy. The UI revision designs/plan and reflections are authored by the team under Assignment 8's AI-use instructions.
 
-## Useful commands
+## AI implementation record
 
-| Command | Purpose |
-| --- | --- |
-| `npm start` | Run with Expo Go |
-| `npm run start:dev` | Run with an installed development build |
-| `npm run typecheck` | Check TypeScript |
-| `npx expo install --check` | Check dependency compatibility |
-| `npx expo-doctor@latest` | Check project configuration |
+AI was used to read supplied references, set up this local Expo Web copy, implement and revise prototype screens and interactions, generate demo imagery, and run TypeScript, web-build, and browser checks. No AI-authored UI revision plan or course reflection is included.
 
-## Course builds
+## Secrets
 
-**Wait for the teaching team's configuration commit before creating EAS builds.** The current app identifiers are starter placeholders. The team will configure the group's identifiers, Expo owner, and EAS project.
-
-After configuration, the designated build leader can follow the [development and preview build guide](docs/BUILD-SETUP.md). It also covers iOS device registration, simulators, and replacing the starter icon and splash screen.
-
-## Environment variables
-
-Store required API keys and configuration in a local `.env` file. It is ignored by Git. Document variable names in a secret-free `.env.example` when integrations are added, and provide the actual `.env` privately with the course submission. Never commit passwords or signing credentials.
+Never commit passwords, access tokens, signing keys, or `.env` files. Future external integrations must keep private credentials server-side. See `docs/BUILD-SETUP.md` for the course build workflow.
