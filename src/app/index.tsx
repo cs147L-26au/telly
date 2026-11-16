@@ -56,7 +56,12 @@ export default function App(){
  const [helpOpen,setHelpOpen]=useState(false),[dictating,setDictating]=useState(false);
  const [busy,setBusy]=useState(false),lock=useRef(false);
  const go=(v:string)=>{setNotice('');setPath(p=>[...p,v]);};
- const back=()=>{setNotice('');setPath(p=>p.length>1?p.slice(0,-1):p);};
+ const back=()=>{setNotice('');setPath(p=>{
+   if(p.length<=1)return p;
+   const current=p[p.length-1];
+   if(current==='talk'||current==='type'||current==='photo')return [...p.slice(0,-2),'story'];
+   return p.slice(0,-1);
+ });};
  const finish=(note='')=>{setPath(['home']);setNotice(note);};
  const persist=(p:Post)=>setState(st=>({...st,posts:upsert(st.posts,p)}));
  const update=(changes:Partial<Post>)=>{const p={...post,...changes};setPost(p);persist(p);};
@@ -89,6 +94,8 @@ export default function App(){
  const beginReply=(m:Message,own=false)=>{setMsg(m);setReply(own?'':m.suggestion);go('reply');};
  const context=msg&&<Card><T style={s.muted}>@{msg.name} · {msg.platform} · {msg.time}</T><T style={[s.h3,{marginTop:6}]}>{msg.question}</T></Card>;
  const step=['type','talk','photo','story'].includes(screen)?0:screen==='write'?1:['review','edit'].includes(screen)?2:['share','timing','schedule','confirm'].includes(screen)?3:-1;
+ const isStoryFlow=path[0]==='home'&&path[1]==='story';
+ const showProgress=step>=0&&!(step===0&&path.includes('review'))&&!(step===0&&isStoryFlow&&path.length===2);
  let action:React.ReactNode=null;
  const primary=(label:string,fn:()=>void,disabled=false)=><Button label={label} onPress={fn} disabled={disabled}/>;
  if(['type','talk','photo'].includes(screen))action=primary('Save to story',saveMedium,screen==='photo'?!photo:dictating||!entry.trim());
@@ -117,7 +124,7 @@ export default function App(){
  <ScreenTransition route={home?[screen,tab,tab==='Studio'?manage:tab==='Inbox'?sent:''].join('/') : screen} depth={path.length}>
  <ScrollView key={screen+tab+manage} style={{flex:1,minHeight:0}} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:18,paddingBottom:24,gap:12}}>
  {storageError&&<T>Browser storage is full or unavailable. Changes are only in this session.</T>}
- {step>=0&&!(step===0&&path.includes('review'))&&<Progress step={step}/>}
+ {showProgress&&<Progress step={step}/>}
  {home&&(tab==='Studio'?<Today openCalendar={()=>go('week')} posts={state.posts} selectPost={select} open={start} manage={manage} setManage={setManage}/>:tab==='Inbox'?<Inbox sent={sent} setSent={v=>{setArrival(null);setSent(v);}} arrival={arrival} manageReply={manageReply} messages={state.messages} review={beginReply}/>:<Stall farm={state.farm} memberCount={state.members.length+1} marketCount={state.markets.length} accounts={state.accounts} open={go}/>)}
  {screen==='week'&&<Week markets={state.markets} posts={state.posts} selectPost={select}/>}
  {screen==='editReply'&&msg&&<>{context}{field('Sent reply',reply,setReply,'Edit your reply…')}</>}
