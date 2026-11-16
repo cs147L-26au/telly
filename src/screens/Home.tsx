@@ -21,7 +21,7 @@ export function Today({ manage, setManage, open, posts, openCalendar, selectPost
       {['Create', 'All posts'].map((label, i) => <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: manage === !!i }} onPress={() => setManage(!!i)} style={{ flex: 1, alignItems: 'center', padding: 10, backgroundColor: manage === !!i ? C.soft : 'transparent', borderRadius: 9 }}><T style={{ color: manage === !!i ? C.green : C.muted }}>{label}</T></Pressable>)}
     </View>
     {!manage ? <>
-      <Card style={{ padding: 20 }}><T style={[s.h2, { marginBottom: 10 }]}>What's special this week?</T><T style={{ color: C.muted }}>Choose how to start your post.</T>
+      <Card style={{ padding: 20 }}><T style={[s.h2, { marginBottom: 10 }]}>What's special this week?</T>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, marginBottom: 0 }}>
           {(['Talk', 'Photo', 'Type'] as const).map((label, i) => <Pressable key={label} accessibilityRole="button" onPress={() => open(label.toLowerCase())} style={{ flex: 1, minHeight: 88, backgroundColor: C.soft, borderRadius: 16, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', gap: 14 }}><Icon name={(['mic', 'camera', 'type'] as const)[i]} size={29} color={C.green} /><T style={{ color: C.green, fontWeight: '600' }}>{label}</T></Pressable>)}
         </View>

@@ -5,17 +5,17 @@ import {C, Card, Icon, s, T} from '../components/ui';
 import {photoSource} from '../components/PhotoLibrary';
 
 const types = {
-  note:{name:'Story note',add:'Note',route:'type',icon:'type',tint:C.yellow},
-  photo:{name:'Photo',add:'Photo',route:'photo',icon:'image',tint:C.soft},
-  voice:{name:'Voice transcript',add:'Transcript',route:'talk',icon:'mic',tint:C.clayTint},
+  note:{name:'Story note',add:'Type',route:'type',icon:'type',tint:C.soft},
+  photo:{name:'Photo',add:'Photo',route:'photo',icon:'camera',tint:C.soft},
+  voice:{name:'Voice transcript',add:'Talk',route:'talk',icon:'mic',tint:C.soft},
 } as const;
 export function StoryInputs({media,edit,remove}:{media:Medium[];edit:(route:string,item?:Medium)=>void;remove:(item:Medium)=>void}) {
   return <>
-    <T style={s.h2}>Add to your story</T>
+    <T style={s.h2}>Start with</T>
     <View style={{flexDirection:'row',gap:8}}>
       {Object.values(types).map(type=><Pressable key={type.route} accessibilityRole="button" accessibilityLabel={'Add '+type.add.toLowerCase()} onPress={()=>edit(type.route)}
         style={({pressed})=>({flex:1,gap:6,paddingVertical:10,alignItems:'center',backgroundColor:type.tint,borderRadius:14,opacity:pressed?0.75:1})}>
-        <Icon name={type.icon} size={22}/><T style={{fontWeight:'600',fontSize:14}}>+ {type.add}</T>
+        <Icon name={type.icon} size={22} color={C.green}/><T style={{fontWeight:'600',fontSize:14,color:C.green}}>{type.add}</T>
       </Pressable>)}
     </View>
     {media.length>0 && <T style={[s.h3,{marginTop:10}]}>In your story</T>}

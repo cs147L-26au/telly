@@ -1,4 +1,5 @@
 import {Toast} from '../components/Toast';
+import {SelectedStart} from '../components/SelectedStart';
 import {StoryInputs} from '../screens/StoryInputs';
 import {PhotoLibrary, photoSource} from '../components/PhotoLibrary';
 import React, { useEffect, useRef, useState } from 'react';
@@ -90,7 +91,7 @@ export default function App(){
  const choice=(label:string,fn:()=>void,active=false)=><Button key={label} label={label} secondary={!active} onPress={fn}/>;
  const field=(label:string,value:string,fn:(v:string)=>void,placeholder:string)=><TextInput multiline accessibilityLabel={label} value={value} onChangeText={fn} placeholder={placeholder} placeholderTextColor={C.muted} style={s.input}/>;
  const previewCard=(edit=false)=> <PostPreview post={post} channel={preview} published={post.deliveries.some(d=>d.channel===preview&&d.status==='success')} onEdit={edit?editCaption:undefined}/>;
- const picker=(channels:Channel[])=><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{channels.map(c=><Pressable key={c} accessibilityRole="tab" accessibilityLabel={c+' preview'} accessibilityState={{selected:c===preview}} onPress={()=>setPreview(c)} style={{padding:9,borderRadius:10,backgroundColor:c===preview?C.soft:C.paper}}><T style={s.muted}>{c}</T></Pressable>)}</View>;
+ const picker=(channels:Channel[])=><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{channels.map(c=>{const connected=state.accounts.includes(c);return <Pressable key={c} disabled={!connected} accessibilityRole="tab" accessibilityLabel={c+' preview'} accessibilityState={{selected:c===preview,disabled:!connected}} onPress={()=>setPreview(c)} style={{padding:9,borderRadius:10,backgroundColor:c===preview?C.soft:C.paper,opacity:connected?1:0.45}}><T style={s.muted}>{c}</T></Pressable>;})}</View>;
  const beginReply=(m:Message,own=false)=>{setMsg(m);setReply(own?'':m.suggestion);go('reply');};
  const context=msg&&<Card><T style={s.muted}>@{msg.name} · {msg.platform} · {msg.time}</T><T style={[s.h3,{marginTop:6}]}>{msg.question}</T></Card>;
  const step=['type','talk','photo','story'].includes(screen)?0:screen==='write'?1:['review','edit'].includes(screen)?2:['share','timing','schedule','confirm'].includes(screen)?3:-1;
@@ -130,10 +131,25 @@ export default function App(){
  {screen==='editReply'&&msg&&<>{context}{field('Sent reply',reply,setReply,'Edit your reply…')}</>}
  {screen==='story'&&<StoryInputs media={post.media} edit={editMedium} remove={m=>{update({media:post.media.filter(x=>x.id!==m.id)});setNotice('Removed from draft.');}}/>}
 
- {screen==='type'&&<><T>What should customers know before market day?</T>{field('Story note',entry,setEntry,'e.g., Our small batch of wildflower honey is back.')}</>}
- {screen==='talk'&&<><Dictation append={words=>setEntry(previous=>[previous.trimEnd(),words].filter(Boolean).join(' '))} onActive={setDictating}/><T style={s.h3}>Transcript</T>{field('Voice transcript',entry,setEntry,'Type what you would tell a customer…')}</>}
- {screen==='photo'&&<><PhotoLibrary selected={photo} choose={(uri,name)=>{setPhoto(uri);setEntry(name);}}/><T style={s.h3}>Or upload your own</T><PhotoPicker onAdd={(uri,name)=>{setPhoto(uri);setEntry(name);}}/>{!!photo&&!photo.startsWith('demo:')&&<Image source={photoSource(photo)} accessibilityLabel={entry} style={{width:'100%',height:180}}/>}</>}
- {(screen==='write'||screen==='edit')&&<><T>What would you like the post to say?</T>{screen==='write'&&<><T style={s.muted}>Write your own caption or copy your story text below. No AI service is connected.</T>{!!writeFromStory(post.media)&&<Card><T>{writeFromStory(post.media)}</T><Link label="Use story text" onPress={()=>{const text=writeFromStory(post.media);setEntry(text);setCaptionBuffer(text);}}/></Card>}</>}{field('Caption',entry,v=>{setEntry(v);if(screen==='write')setCaptionBuffer(v);},'Write your market update…')}</>}
+ {(['talk','photo','type'] as const).includes(screen as 'talk'|'photo'|'type')&&<SelectedStart kind={screen as 'talk'|'photo'|'type'}/>}
+ {screen==='type'&&<>{field('Story note',entry,setEntry,'e.g., Our small batch of wildflower honey is back.')}</>}
+ {screen==='talk'&&<><Dictation append={words=>setEntry(previous=>[previous.trimEnd(),words].filter(Boolean).join(' '))} onActive={setDictating}/>{field('Voice transcript',entry,setEntry,'Type what you would tell a customer…')}</>}
+ {screen==='photo'&&<><PhotoLibrary selected={photo} choose={(uri,name)=>{setPhoto(uri);setEntry(name);}}/><PhotoPicker onAdd={(uri,name)=>{setPhoto(uri);setEntry(name);}}/>{!!photo&&!photo.startsWith('demo:')&&<Image source={photoSource(photo)} accessibilityLabel={entry} style={{width:'100%',height:180}}/>}</>}
+ {(screen==='write'||screen==='edit')&&<>
+   {screen==='write'&&!!writeFromStory(post.media)&&<View style={{gap:5}}>
+     <T style={s.muted}>From your notes</T>
+     <View style={{backgroundColor:C.soft,borderRadius:12,padding:12,gap:8}}>
+       <T style={s.muted}>{writeFromStory(post.media)}</T>
+       <Pressable accessibilityRole="button" accessibilityLabel="Use notes as caption" onPress={()=>{const text=writeFromStory(post.media);setEntry(text);setCaptionBuffer(text);}} style={{alignSelf:'flex-start',minHeight:44,justifyContent:'center'}}>
+         <T style={{color:C.green,fontWeight:'700'}}>Use notes as caption</T>
+       </Pressable>
+     </View>
+   </View>}
+   <View style={{gap:6}}>
+     <T style={s.h3}>Caption</T>
+     <TextInput multiline accessibilityLabel="Caption" value={entry} onChangeText={v=>{setEntry(v);if(screen==='write')setCaptionBuffer(v);}} placeholder="Write the words customers will see…" placeholderTextColor={C.muted} style={s.input}/>
+   </View>
+ </>}
  {screen==='review'&&<ReviewPost post={post} editCaption={editCaption} editStory={()=>go('story')}/>}
  {screen==='share'&&<><T style={s.h2}>Where should it go?</T><T style={s.muted}>Select accounts for this post.</T>{CHANNELS.map(c=><Card key={c}><T style={s.h3}>{c}</T><T style={s.muted}>{audience[c]} · {account(c)}</T>{state.accounts.includes(c)?choice(post.channels.includes(c)?'✓ '+c+' selected':'Select '+c,()=>{setPreview(c);update({channels:post.channels.includes(c)?post.channels.filter(x=>x!==c):[...post.channels,c]});},post.channels.includes(c)):choice('Connect '+c,()=>connect(c))}</Card>)}{shareError&&<T>{shareError}</T>}<T style={s.h3}>Platform preview</T>{picker(CHANNELS)}{previewCard()}<T style={s.muted}>Retry failed destinations in All posts.</T></>}
  {screen==='timing'&&<><T style={s.h2}>Choose a time</T>{choice('Schedule for later',()=>{setWhen('later');setDate(suggestedTime);go('schedule');})}{choice('Post now',()=>{setWhen('now');go('confirm');})}</>}
