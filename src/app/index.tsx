@@ -60,17 +60,19 @@ export default function App(){
  const back=()=>{setNotice('');setPath(p=>{
    if(p.length<=1)return p;
    const current=p[p.length-1];
-   if(current==='talk'||current==='type'||current==='photo')return [...p.slice(0,-2),'story'];
+   if((current==='talk'||current==='type'||current==='photo')&&p[1]==='story')return [...p.slice(0,-1)];
    return p.slice(0,-1);
  });};
  const finish=(note='')=>{setPath(['home']);setNotice(note);};
  const persist=(p:Post)=>setState(st=>({...st,posts:upsert(st.posts,p)}));
  const update=(changes:Partial<Post>)=>{const p={...post,...changes};setPost(p);persist(p);};
- const start=(kind:string)=>{setCaptionBuffer(null);setPost(freshPost());setPreview('Instagram');setEntry('');setPhoto('');setMediumId('');setNotice('');setPath(['home','story',kind]);};
+ const start=(kind:string)=>{setCaptionBuffer(null);setPost(freshPost());setPreview('Instagram');setEntry('');setPhoto('');setMediumId('');setNotice('');setPath(['home',kind]);};
  const select=(p:Post)=>{setCaptionBuffer(null);setPost(p);setPreview(p.channels[0]||'Instagram');go(p.status==='draft'?(p.caption?'review':'story'):'result');};
  const editMedium=(kind:string,m?:Medium)=>{setMediumId(m?.id||'');setEntry(m?.text||'');setPhoto(m?.uri||'');go(kind);};
  const saveMedium=()=>{const m:Medium={id:mediumId||'media-'+Date.now(),kind:screen==='type'?'note':screen==='talk'?'voice':'photo',text:entry.trim(),...(screen==='photo'?{uri:photo}:{})};
- update({media:mediumId?post.media.map(x=>x.id===mediumId?m:x):[...post.media,m]});back();setNotice(mediumLabel[m.kind]+' saved to draft.');};
+ update({media:mediumId?post.media.map(x=>x.id===mediumId?m:x):[...post.media,m]});
+ if(path.length===2)setPath(['home','story']);else back();
+ setNotice(mediumLabel[m.kind]+' saved to draft.');};
  const beginWrite=()=>{setEntry(captionBuffer??post.caption);go('write');};
  const editCaption=()=>{setEntry(post.caption);go('edit');};
  const reviewCaption=()=>{setCaptionBuffer(entry.trim());update({caption:entry.trim(),title:post.title==='New market story'?entry.trim().split('\n')[0].slice(0,48):post.title});if(screen==='edit')back();else go('review');};
@@ -96,7 +98,7 @@ export default function App(){
  const context=msg&&<Card><T style={s.muted}>@{msg.name} · {msg.platform} · {msg.time}</T><T style={[s.h3,{marginTop:6}]}>{msg.question}</T></Card>;
  const step=['type','talk','photo','story'].includes(screen)?0:screen==='write'?1:['review','edit'].includes(screen)?2:['share','timing','schedule','confirm'].includes(screen)?3:-1;
  const isStoryFlow=path[0]==='home'&&path[1]==='story';
- const showProgress=step>=0&&!(step===0&&path.includes('review'))&&!(step===0&&isStoryFlow&&path.length===2);
+ const showProgress=step>=0&&!(step===0&&path.includes('review'))&&!(step===0&&(isStoryFlow||screen==='story'));
  let action:React.ReactNode=null;
  const primary=(label:string,fn:()=>void,disabled=false)=><Button label={label} onPress={fn} disabled={disabled}/>;
  if(['type','talk','photo'].includes(screen))action=primary('Save to story',saveMedium,screen==='photo'?!photo:dictating||!entry.trim());
@@ -164,7 +166,7 @@ export default function App(){
  {screen==='editScheduled'&&<><T style={s.h3}>Caption</T>{field('Caption',entry,setEntry,'Write your market update…')}<ScheduleFields value={date} onChange={setDate}/>{!(Date.parse(date)>Date.now())&&<T>Choose a future time.</T>}</>}
 
  {screen==='connect'&&<><T style={s.h2}>{target}</T><Card><T style={s.h3}>{account(target)}</T><T style={s.muted}>{audience[target]}</T></Card><T>This demo connects a sample account on this device.</T>{primary('Connect demo '+target,()=>{setState(st=>({...st,accounts:st.accounts.includes(target)?st.accounts:[...st.accounts,target]}));back();setNotice(target+' connected in demo.');})}</>}
- {screen==='accounts'&&<><T style={s.muted}>Demo accounts for {state.farm.name}</T>{[true,false].map(connected=>{
+ {screen==='accounts'&&<>{[true,false].map(connected=>{
   const group=CHANNELS.filter(c=>state.accounts.includes(c)===connected);
   return group.length>0&&<View key={String(connected)} style={{gap:6}}><T style={s.h3}>{connected?'Connected':'Available to connect'}</T><Card>{group.map((c,i)=><View key={c} style={{flexDirection:'row',alignItems:'center',borderTopWidth:i?1:0,borderColor:C.line,paddingVertical:8,gap:8}}><View style={{flex:1}}><T style={s.h3}>{c}</T>{connected&&<T style={s.muted}>{account(c)}</T>}</View><Link destructive={connected} label={(connected?'Disconnect ':'Connect ')+c} onPress={()=>{if(connected){setDisconnect(c);go('disconnect');}else connect(c);}}/></View>)}</Card></View>;
  })}</>}
