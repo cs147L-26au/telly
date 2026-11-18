@@ -21,6 +21,8 @@ export default function PostDetails({ post, account, onDelete, onEdit, onPreview
     {scheduled && post.scheduledAt && <View style={[s.row,{alignSelf:"flex-start",backgroundColor:C.line,paddingHorizontal:12,paddingVertical:5,borderRadius:16}]}>
       <Icon name="clock" size={16} color={C.ink}/><T>{formatTime(post.scheduledAt)}</T>
     </View>}
+    {post.status === 'posted' && <View style={{alignSelf:'flex-start',backgroundColor:C.soft,paddingHorizontal:12,paddingVertical:5,borderRadius:16}}><T style={{color:C.green,fontWeight:'600'}}>✓ Shared</T></View>}
+    {post.status === 'failed' && <View style={{alignSelf:'flex-start',backgroundColor:C.clayTint,paddingHorizontal:12,paddingVertical:5,borderRadius:16}}><T style={{color:C.clayText,fontWeight:'600'}}>⚠ Needs attention</T></View>}
     {post.channels.map(channel => {
       const delivery = post.deliveries.find(item => item.channel === channel);
       return <View key={channel} style={{gap:3}}>
@@ -38,6 +40,5 @@ export default function PostDetails({ post, account, onDelete, onEdit, onPreview
     {recovery}
     {!scheduled && post.deliveries.filter(item => item.status==='success').map(item =>
       <Link key={item.channel} label={'View '+item.channel+' post'} onPress={()=>onPreview(item.channel)}/>)}
-    <T style={[s.muted,scheduled&&{textAlign:'center',fontSize:13}]}>{scheduled ? 'Demo only. Scheduled posts won’t publish.' : 'Demo only. No external post was sent.'}</T>
   </>;
 }

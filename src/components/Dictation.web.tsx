@@ -43,8 +43,7 @@ export default function Dictation({append,onActive}:DictationProps){
   }
   return <View style={{gap:8}}>
     {Engine?<><Button icon="mic" secondary label={active?'Stop dictation':'Start dictation'} onPress={()=>active?ref.current?.stop():start()}/>
-    <T style={s.muted}>{active?(partial||'Listening…'):'Your browser may send audio to its speech service. Telly saves only the text.'}</T></>:
-    <T style={s.muted}>Tap the transcript and use keyboard dictation, Wispr Flow, or type below.</T>}
+    {active&&<T style={s.muted}>{partial||'Listening…'}</T>}</>:null}
     {!!error&&<T>{error}</T>}
   </View>;
 }

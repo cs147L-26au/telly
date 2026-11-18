@@ -1,7 +1,7 @@
 import {seedPhoto} from '../data/demoPhotos';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { CHANNELS, defaultFarm, defaultMembers, initialState, type PrototypeState } from '../model/prototype';
+import { CHANNELS, defaultFarm, defaultMembers, initialState, postedSeeds, type PrototypeState } from '../model/prototype';
 const KEY = 'telly-prototype-v1';
 function load(): PrototypeState {
   if (Platform.OS !== 'web') return initialState();
@@ -19,7 +19,8 @@ function load(): PrototypeState {
         if (!post.media.some((item:{kind:string}) => item.kind === 'photo')) post.media.push(...seedPhoto(post.id));
       }
     }
-    return { ...value, demoPhotosAdded:true, farm:{...defaultFarm,...value.farm}, members:Array.isArray(value.members)?value.members:defaultMembers, markets:Array.isArray(value.markets)?value.markets:initialState().markets, savedReplies: Array.isArray(value.savedReplies) ? value.savedReplies.filter((r: unknown) => typeof r === 'string') : [] } as PrototypeState;
+    if (!value.postedAdded) value.posts.push(...postedSeeds().filter(seed => !value.posts.some((p: { id: string }) => p.id === seed.id)));
+    return { ...value, demoPhotosAdded:true, postedAdded:true, farm:{...defaultFarm,...value.farm}, members:Array.isArray(value.members)?value.members:defaultMembers, markets:Array.isArray(value.markets)?value.markets:initialState().markets, savedReplies: Array.isArray(value.savedReplies) ? value.savedReplies.filter((r: unknown) => typeof r === 'string') : [] } as PrototypeState;
   } catch { return initialState(); }
 }
 export function usePrototype() {

@@ -16,12 +16,12 @@ const assert=require('node:assert/strict');
   await button('Story help').click();await page.getByText('About dictation',{exact:true}).waitFor();await button('Close help').click();
   const field=page.getByRole('textbox',{name:'Voice transcript'});
   await field.fill('Basil');await button('Start dictation').click();
-  assert.ok(await button('Save to story').isDisabled());
+  assert.ok(await button('Add to post').isDisabled());
   await page.evaluate(()=>{const result={0:{transcript:'is ready'},isFinal:true};const e={resultIndex:0,results:[result]};window.testSpeech.onresult(e);window.testSpeech.onresult(e);});
   await button('Stop dictation').click();assert.equal(await field.inputValue(),'Basil is ready');
   await button('Start dictation').click();await page.evaluate(()=>{window.testSpeech.onerror({error:'not-allowed'});window.testSpeech.onend();});
-  await page.getByText(/Microphone access was denied/).waitFor();await field.fill('Fresh basil is ready');await button('Save to story').click();
-  await page.getByText('Fresh basil is ready',{exact:true}).waitFor();await button('Continue to Write').click();await button('Use story text').click();
+  await page.getByText(/Microphone access was denied/).waitFor();await field.fill('Fresh basil is ready');await button('Add to post').click();
+  await page.getByText('Fresh basil is ready',{exact:true}).waitFor();await button('Write caption').click();await button('Use notes as caption').click();
   assert.equal(await page.getByRole('textbox',{name:'Caption'}).inputValue(),'Fresh basil is ready');
   console.log('PASS simulated recognition, no duplicate text, stop, denial, edit, save, caption, modal.');
  } finally{await browser.close();}

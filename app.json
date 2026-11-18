@@ -17,12 +17,22 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#1F5230"
       },
       "package": "com.example.cs147lfinalstarter"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FAF6EC"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
@@ -33,8 +43,9 @@
       "name": "Telly",
       "shortName": "Telly",
       "themeColor": "#205637",
-      "backgroundColor": "#FAF7ED",
-      "display": "standalone"
+      "backgroundColor": "#FAF6EC",
+      "display": "standalone",
+      "favicon": "./assets/favicon.png"
     }
   }
 }
