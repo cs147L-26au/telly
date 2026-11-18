@@ -1,25 +1,25 @@
 {
   "expo": {
     "name": "Telly",
-    "slug": "cs147l-final-project-starter",
+    "slug": "telly",
     "version": "1.0.0",
     "platforms": [
       "ios",
       "android",
       "web"
     ],
-    "scheme": "cs147lstarter",
+    "scheme": "cs147l-26au-telly",
     "icon": "./assets/icon.png",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.cs147lfinalstarter"
+      "bundleIdentifier": "edu.stanford.cs147l.au2026.telly"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1F5230"
       },
-      "package": "com.example.cs147lfinalstarter"
+      "package": "edu.stanford.cs147l.au2026.telly"
     },
     "plugins": [
       "expo-router",
@@ -46,6 +46,17 @@
       "backgroundColor": "#FAF6EC",
       "display": "standalone",
       "favicon": "./assets/favicon.png"
+    },
+    "owner": "cs147l-26au",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "83447b3d-b195-40d2-a1f3-c65ca4d9ee12"
+      }
     }
   }
 }
