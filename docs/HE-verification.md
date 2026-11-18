@@ -1,3 +1,5 @@
+> **Superseded.** This is an earlier, partly stale verification note (49 issues, numbered by spreadsheet row, and it still says publishing keeps a duplicate draft). Use `docs/HE-coverage.md` instead.
+
 # Telly · HE implementation and verification
 
 Source: ACTUAL SHEET!!!! in the downloaded HE FEEDBACK COPY workbook. All 49 descriptions matched the parsed list; 15 severity 3–4 and 34 severity 1–2. Workbook rows 47 and 49 were empty. Row numbers below locate the source cells, not the problem IDs.
