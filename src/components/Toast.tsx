@@ -33,8 +33,8 @@ export function Toast({message,top,offset}:Props) {
     return ()=>{current=false;progress.stopAnimation();};
   },[message,top,offset,progress]);
   if(!visible)return null;
-  return <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite" pointerEvents="none"
-    style={[{position:'absolute',left:16,right:16,backgroundColor:C.ink,borderRadius:12,paddingHorizontal:16,paddingVertical:12,
+  return <Animated.View nativeID="telly-toast" accessibilityRole="alert" accessibilityLiveRegion="polite" pointerEvents="none"
+    style={[{position:'absolute',left:16,right:16,backgroundColor:visible.message.startsWith('⚠')?C.clayText:C.ink,borderRadius:12,paddingHorizontal:16,paddingVertical:12,
       opacity:progress,transform:[{translateY:progress.interpolate({inputRange:[0,1],outputRange:[visible.top?-22:22,0]})}]},
       visible.top?{top:visible.offset}:{bottom:visible.offset}]}>
     <T style={{color:C.paper,fontWeight:'600'}}>{visible.message}</T>

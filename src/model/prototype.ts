@@ -14,17 +14,23 @@ export type Farm = {name:string; owner:string; location:string; description:stri
 export type Member = {id:string; name:string; email?:string; role:string};
 export const defaultFarm:Farm={name:"Jenny's Farm",owner:'Jenny Chen',location:'Palo Alto',description:'Local wildflower honey'};
 export const defaultMembers:Member[]=[{id:'sam',name:'Sam Lee',role:'Replies to messages'}];
-export type PrototypeState = { version: 1; demoPhotosAdded?:boolean; farm:Farm; members:Member[]; markets: Market[]; posts: Post[]; messages: Message[]; accounts: Channel[]; savedReplies: string[] };
+export type PrototypeState = { version: 1; demoPhotosAdded?:boolean; postedAdded?:boolean; farm:Farm; members:Member[]; markets: Market[]; posts: Post[]; messages: Message[]; accounts: Channel[]; savedReplies: string[] };
 export const SAMPLE_CAPTION = 'Wildflower honey is back! 🌼 The bees loved the spring rain. Small batch, only 40 jars. Find us Saturday at Palo Alto Market, 9–1.';
 export const freshPost = (): Post => ({ id: `post-${Date.now()}`, title: 'New market story', caption: '', media: [], status: 'draft', channels: [], deliveries: [] });
+// Two posts that already went out, so All posts has a Posted history from the start.
+export const postedSeeds = (): Post[] => [
+  { id: 'harvest', title: 'First spring harvest', caption: 'Our first spring harvest is in! Thank you, bees. 🐝 Find it at the market this weekend.', media: [...seedPhoto('spring')], status: 'posted', channels: ['Instagram', 'Facebook'], deliveries: [{ channel: 'Instagram', status: 'success' }, { channel: 'Facebook', status: 'success' }] },
+  { id: 'thanks', title: 'Thanks for a sweet Saturday', caption: 'Sold out of wildflower by noon. Thank you, Palo Alto! More jars next week. 🍯', media: [...seedPhoto('calave')], status: 'posted', channels: ['Instagram'], deliveries: [{ channel: 'Instagram', status: 'success' }] },
+];
 export function initialState(): PrototypeState {
   return {
-    version: 1, demoPhotosAdded:true, farm:defaultFarm, members:defaultMembers, markets:defaultMarkets, accounts: ['Instagram', 'Facebook'], savedReplies: [],
+    version: 1, demoPhotosAdded:true, postedAdded:true, farm:defaultFarm, members:defaultMembers, markets:defaultMarkets, accounts: ['Instagram', 'Facebook'], savedReplies: [],
     posts: [
       { id: 'wildflower', title: 'Wildflower honey is back', caption: SAMPLE_CAPTION, media: [...seedPhoto('wildflower'), { id: 'wildflower-note', kind: 'note', text: 'Wildflower honey is back! Small batch, only 40 jars.' }], status: 'draft', channels: [], deliveries: [] },
       { id: 'spring', title: 'Spring market notes', caption: 'A little sunshine and something sweet. Come say hello at the market this weekend! 🍯', media: [...seedPhoto('spring'), { id: 'spring-note', kind: 'note', text: 'A sunny week at the farm. Bringing honey to the market.' }], status: 'draft', channels: [], deliveries: [] },
       { id: 'lavender', title: 'Lavender honey tasting', caption: 'Stop by for a taste of our lavender honey this Saturday! 🍯', media: [...seedPhoto('lavender'), ], status: 'scheduled', channels: ['Instagram', 'Facebook'], deliveries: [], scheduledAt: nextMarketDate(10, 30) },
       { id: 'calave', title: 'See you at Cal Ave', caption: 'See you at Cal Ave on Sunday! Fresh honey and a friendly hello.', media: [...seedPhoto('calave'), ], status: 'scheduled', channels: ['Instagram'], deliveries: [], scheduledAt: nextMarketDate(8, 0, 0) },
+      ...postedSeeds(),
     ],
     messages: [
       { id: 'maria', name: 'maria.eats', platform: 'Instagram', time: '2h', question: 'Which honey is best for tea?', suggestion: 'Try our wildflower — mellow and floral, perfect in tea 🍯' },

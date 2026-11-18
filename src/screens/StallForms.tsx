@@ -24,5 +24,5 @@ export function AddMember({members,save}:{members:Member[];save:(m:Member)=>void
  }
  return <><Field label="Name" value={name} change={setName}/><Field label="Email" value={email} change={setEmail} email/><T style={s.h3}>Role</T>
  {['Creates posts','Replies to messages','Manages schedule','Co-owner'].map(r=><Pressable key={r} accessibilityRole="radio" accessibilityState={{checked:r===role}} onPress={()=>setRole(r)} style={{padding:12,borderRadius:10,backgroundColor:r===role?C.soft:C.paper}}><T>{r===role?'✓  ':''}{r}</T></Pressable>)}
- <T style={s.muted}>Demo team only. No email invitation is sent.</T>{!!error&&<T style={{color:C.clayText}}>{error}</T>}<Button label="Add member" onPress={submit}/></>;
+ {!!error&&<T style={{color:C.clayText}}>{error}</T>}<Button label="Add member" onPress={submit}/></>;
 }
