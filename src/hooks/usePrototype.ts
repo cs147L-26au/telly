@@ -1,12 +1,18 @@
 import {seedPhoto} from '../data/demoPhotos';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CHANNELS, defaultFarm, defaultMembers, initialState, postedSeeds, type PrototypeState } from '../model/prototype';
 const KEY = 'telly-prototype-v1';
+const web = Platform.OS === 'web';
+// Web reads browser storage synchronously; native starts from the sample data and swaps in the
+// saved state from AsyncStorage as soon as it loads (the launch intro covers that moment).
 function load(): PrototypeState {
-  if (Platform.OS !== 'web') return initialState();
+  if (!web) return initialState();
+  try { return parse(localStorage.getItem(KEY)); } catch { return initialState(); }
+}
+function parse(raw: string | null): PrototypeState {
   try {
-    const raw = localStorage.getItem(KEY);
     if (!raw) return initialState();
     const value = JSON.parse(raw);
     // Keep incompatible or malformed persisted records out of the UI.
@@ -26,10 +32,23 @@ function load(): PrototypeState {
 export function usePrototype() {
   const [state, setState] = useState<PrototypeState>(load);
   const [storageError, setStorageError] = useState(false);
+  const nativeLoaded = useRef(web);
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    try { localStorage.setItem(KEY, JSON.stringify(state)); setStorageError(false); }
-    catch { setStorageError(true); }
+    if (web) return;
+    let live = true;
+    AsyncStorage.getItem(KEY).then(raw => { if (live) { nativeLoaded.current = true; if (raw) setState(parse(raw)); } })
+      .catch(() => { nativeLoaded.current = true; setStorageError(true); });
+    return () => { live = false; };
+  }, []);
+  useEffect(() => {
+    if (web) {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); setStorageError(false); }
+      catch { setStorageError(true); }
+      return;
+    }
+    // Don't overwrite saved data with the sample state before it has loaded.
+    if (!nativeLoaded.current) return;
+    AsyncStorage.setItem(KEY, JSON.stringify(state)).then(() => setStorageError(false), () => setStorageError(true));
   }, [state]);
   return { state, setState, storageError };
 }

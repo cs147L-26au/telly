@@ -18,7 +18,8 @@ import PostPreview from '../components/PostPreview';
 import ScheduleFields from '../components/ScheduleFields';
 import { Inbox, Stall, Tab, Today } from '../screens/Home';
 import { usePrototype } from '../hooks/usePrototype';
-import { CHANNELS, Channel, Medium, Post, Message, applyDeliveries, formatTime, freshPost, nextMarketDate, pendingChannels, validateShare, writeFromStory } from '../model/prototype';
+import { AFTER_SHARING, CHANNELS, Channel, Medium, Post, Message, applyDeliveries, captionEditTargets, formatTime, freshPost, liveChannels, nextMarketDate, pendingChannels, removeFrom, validateShare, writeFromStory } from '../model/prototype';
+import {DeleteSharedPost, EditSharedCaption, list} from '../screens/SharedPostActions';
 import { publishDemo } from '../services/publishing';
 
 import {Week} from '../screens/Week';
@@ -26,7 +27,7 @@ import {FarmForm,Team,AddMember} from '../screens/StallForms';
 import PostDetails from '../screens/PostDetails';
 import {MarketDays,AddMarket} from '../screens/MarketDays';
 import {nextMarket,weekdays,marketTime} from '../model/markets';
-const titles: Record<string,string> = {week:'This week',editReply:'Edit sent reply',story:'Drafting',type:'Add a note',talk:'Add a transcript',photo:'Add a photo',write:'Write caption',review:'Review post',edit:'Edit caption',share:'Choose destinations',timing:'When to share',schedule:'Schedule post',confirm:'Confirm sharing',result:'Post details',editScheduled:'Edit scheduled post',publishedView:'Shared post',accounts:'Connected accounts',connect:'Connect account',disconnect:'Disconnect account?',reply:'Compose reply',markets:'Market days',addMarket:'Add market day',team:'Team',member:'Add team member',profile:'Edit farm profile',deleteScheduled:'Delete scheduled post'};
+const titles: Record<string,string> = {week:'This week',editReply:'Edit sent reply',story:'Drafting',type:'Add a note',talk:'Add a transcript',photo:'Add a photo',write:'Write caption',review:'Review post',edit:'Edit caption',share:'Choose destinations',timing:'When to share',schedule:'Schedule post',confirm:'Confirm sharing',result:'Post details',editScheduled:'Edit scheduled post',editShared:'Edit shared caption',deleteShared:'Delete shared post',publishedView:'Shared post',accounts:'Connected accounts',connect:'Connect account',disconnect:'Disconnect account?',reply:'Compose reply',markets:'Market days',addMarket:'Add market day',team:'Team',member:'Add team member',profile:'Edit farm profile',deleteScheduled:'Delete scheduled post'};
 const audience:Record<Channel,string>={Instagram:'Visual posts for followers',Facebook:'Updates for your local community',Newsletter:'Email for market subscribers',TikTok:'Short-form discovery feed'};
 const account=(c:Channel)=>c==='Facebook' || c==='Newsletter' ? "Jenny’s Farm" : '@jennyshoney';
 const mediumLabel={photo:'Photo',voice:'Transcript',note:'Note'};
@@ -66,6 +67,8 @@ export default function App(){
  const [sent,setSent]=useState(false),[arrival,setArrival]=useState<string|null>(null);
  // The post just saved as a draft, highlighted in All posts until the toast goes.
  const [justSaved,setJustSaved]=useState<string|null>(null);
+ // Destinations picked on the Delete shared post screen.
+ const [removeSel,setRemoveSel]=useState<Channel[]>([]);
  useEffect(()=>{
    if(!notice)return;
    const timer=setTimeout(()=>{setNotice('');setArrival(null);setJustSaved(null);},4000);
@@ -165,6 +168,10 @@ export default function App(){
  });
  if(screen==='schedule')action=primary('Review schedule',()=>go('confirm'),!(Date.parse(date)>Date.now()));
  if(screen==='confirm')action=primary(busy?'Sharing…':when==='later'?'Schedule post':'Share post',()=>deliver(),busy||!!shareError);
+ if(screen==='editShared')action=primary('Save caption',()=>{
+   const {updates}=captionEditTargets(post);
+   update({caption:entry.trim()});back();setNotice('Caption updated on '+list(updates)+'.');
+ },!entry.trim()||entry.trim()===post.caption);
  if(screen==='editScheduled')action=primary('Save changes',()=>{
    if(post.status!=='scheduled'||!entry.trim()||!(Date.parse(date)>Date.now()))return;
    update({caption:entry.trim(),scheduledAt:date});back();setNotice('Changes saved.');
@@ -187,7 +194,7 @@ export default function App(){
  {!home&&<View style={[s.row,{paddingHorizontal:16,minHeight:58,borderBottomWidth:1,borderColor:C.line,zIndex:10}]}><Pressable accessibilityRole="button" accessibilityLabel={screen==='editScheduled'?'Cancel':'Back'} onPress={back} disabled={busy} style={{minHeight:44,justifyContent:'center',paddingRight:6}}><T style={{color:C.green}}>{screen==='editScheduled'?'Cancel':'‹ Back'}</T></Pressable>{isMethod(screen)&&!mediumId?<SelectedStart key={screen} kind={screen} arriving={!switched}
    onChange={kind=>{setSwitched(true);morphInPlace();setPath(current=>[...current.slice(0,-1),kind],'fade');}}/>:<T style={s.section}>{headerTitle}</T>}{step===0&&<Pressable accessibilityRole="button" accessibilityLabel="Story help" onPress={()=>setHelpOpen(true)} style={{marginLeft:'auto',minWidth:48,minHeight:48,justifyContent:'center',alignItems:'center'}}><T style={{fontWeight:'700',color:C.green,borderWidth:1,borderColor:C.green,borderRadius:12,width:24,textAlign:'center'}}>?</T></Pressable>}</View>}
  <ScrollView key={screen+tab+manage} style={{flex:1,minHeight:0}} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:18,paddingBottom:(home?28:24)+(action||home?0:bottomInset),gap:12}}>
- {storageError&&<T>Browser storage is full or unavailable. Changes are only in this session.</T>}
+ {storageError&&<T>Storage is full or unavailable, so changes will only last until you close Telly.</T>}
  {showProgress&&<Progress step={step} canJump={i=>path.includes(STEP_SCREENS[i])} jump={i=>setPath(path.slice(0,path.lastIndexOf(STEP_SCREENS[i])+1),'pop')}/>}
  {home&&(tab==='Studio'?<Today highlight={justSaved} openCalendar={()=>go('week')} posts={state.posts} selectPost={select} open={start} manage={manage} setManage={v=>navigate(()=>setManage(v),'fade')}/>:tab==='Inbox'?<Inbox sent={sent} setSent={v=>navigate(()=>{setArrival(null);setSent(v);},'fade')} arrival={arrival} manageReply={manageReply} messages={state.messages} review={beginReply}/>:<Stall farm={state.farm} memberCount={state.members.length+1} marketCount={state.markets.length} accounts={state.accounts} open={go}/>)}
  {screen==='week'&&<Week markets={state.markets} posts={state.posts} selectPost={select}/>}
@@ -234,9 +241,16 @@ export default function App(){
  {screen==='result'&&<PostDetails post={post} account={account} onDelete={()=>go('deleteScheduled')}
    onEdit={()=>{setEntry(post.caption);setDate(post.scheduledAt||suggestedTime);go('editScheduled');}}
    onPreview={channel=>{setPreview(channel);go('publishedView');}}
+   onEditShared={()=>{setEntry(post.caption);go('editShared');}}
+   onDeleteShared={()=>{setRemoveSel(liveChannels(post).filter(c=>AFTER_SHARING[c].remove));go('deleteShared');}}
    recovery={post.status==='failed'&&(retryMissing?choice('Reconnect account to retry',()=>go('accounts')):primary(busy?'Retrying…':'Retry failed destinations',()=>deliver(true),busy))}/>}
  {screen==='deleteScheduled'&&<><T style={s.h2}>Delete “{post.title}”?</T><Button secondary label="Keep scheduled post" onPress={back}/><Button destructive label="Confirm deletion" onPress={()=>{setState(st=>({...st,posts:st.posts.filter(p=>p.id!==post.id||p.status!=='scheduled')}));setManage(true);finish('Scheduled post deleted.');}}/></>}
  {screen==='publishedView'&&previewCard()}
+ {screen==='editShared'&&<EditSharedCaption post={post} value={entry} onChange={setEntry}/>}
+ {screen==='deleteShared'&&<><DeleteSharedPost post={post} selected={removeSel} toggle={c=>setRemoveSel(sel=>sel.includes(c)?sel.filter(x=>x!==c):[...sel,c])}/>
+   <Button secondary label="Keep post" onPress={back}/>
+   <Button destructive disabled={!removeSel.length} label={removeSel.length?'Delete from '+list(removeSel):'Choose where to delete it'} onPress={()=>{const gone=removeSel;update(removeFrom(post,gone));back();setNotice('Deleted from '+list(gone)+'.');}}/>
+ </>}
  {screen==='editScheduled'&&<><T style={s.h3}>Caption</T>{field('Caption',entry,setEntry,'Write your market update…')}<ScheduleFields value={date} onChange={setDate}/>{!(Date.parse(date)>Date.now())&&<T style={{color:C.clayText}}>Choose a future time.</T>}</>}
 
  {screen==='connect'&&<><T style={s.h2}>{target}</T><Card><T style={s.h3}>{account(target)}</T><T style={s.muted}>{audience[target]}</T></Card><T>Telly will post to this account only when you confirm a post.</T></>}

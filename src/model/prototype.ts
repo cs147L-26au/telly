@@ -3,7 +3,7 @@ import {defaultMarkets,type Market} from './markets.ts';
 export type Channel = 'Instagram' | 'Facebook' | 'Newsletter' | 'TikTok';
 export const CHANNELS: Channel[] = ['Instagram', 'Facebook', 'Newsletter', 'TikTok'];
 export type Medium = { id: string; kind: 'photo' | 'voice' | 'note'; text: string; uri?: string };
-export type Delivery = { channel: Channel; status: 'success' | 'failed'; error?: string };
+export type Delivery = { channel: Channel; status: 'success' | 'failed'; error?: string; removed?: boolean };
 export type Post = {
   id: string; title: string; caption: string; media: Medium[];
   status: 'draft' | 'scheduled' | 'posted' | 'failed';
@@ -67,4 +67,26 @@ export function formatTime(iso: string): string {
 export function writeFromStory(media: Medium[]): string {
   // Deterministic prototype suggestion. No AI service is called.
   return media.filter(m => m.kind !== 'photo').map(m => m.text.trim()).filter(Boolean).join('\n\n');
+}
+
+// What each destination allows after a post is live. Instagram and Facebook let you edit the caption
+// (not the photo); TikTok captions are fixed once posted; a newsletter is already in inboxes.
+export const AFTER_SHARING: Record<Channel, { editCaption: boolean; remove: boolean }> = {
+  Instagram: { editCaption: true, remove: true },
+  Facebook: { editCaption: true, remove: true },
+  TikTok: { editCaption: false, remove: true },
+  Newsletter: { editCaption: false, remove: false },
+};
+/** Destinations where the post is currently live (shared and not removed). */
+export function liveChannels(post: Post): Channel[] {
+  return post.deliveries.filter(d => d.status === 'success' && !d.removed).map(d => d.channel);
+}
+/** Live destinations that accept a caption edit, and those that don't. */
+export function captionEditTargets(post: Post) {
+  const live = liveChannels(post);
+  return { updates: live.filter(c => AFTER_SHARING[c].editCaption), unchanged: live.filter(c => !AFTER_SHARING[c].editCaption) };
+}
+/** Mark the post removed from the given destinations. Destinations that can't be recalled are ignored. */
+export function removeFrom(post: Post, channels: Channel[]): Post {
+  return { ...post, deliveries: post.deliveries.map(d => channels.includes(d.channel) && AFTER_SHARING[d.channel].remove && d.status === 'success' ? { ...d, removed: true } : d) };
 }

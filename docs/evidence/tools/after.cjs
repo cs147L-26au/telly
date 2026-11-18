@@ -21,6 +21,12 @@ const out=path.resolve(__dirname,'..','after');
   await tab('All posts');await snap('all-posts');
   await p.getByRole('button',{name:/^Posted, \d+ posts?$/}).click();await wait(400);await p.mouse.wheel(0,900);await snap('all-posts-posted-expanded');
   await p.getByRole('button',{name:'First spring harvest',exact:true}).click();await wait(500);await snap('posted-details');
+  // Shared posts: edit the caption where the platform allows it; delete from chosen accounts
+  await tap('Edit caption');await snap('edit-shared-caption');
+  await p.getByRole('textbox',{name:'Caption',exact:true}).fill('Our first spring harvest is in! Thank you, bees. 🐝 Find it at Palo Alto Market on Saturday.');await tap('Save caption');await wait(300);await snap('posted-details-caption-updated');
+  await tap('Delete post');await snap('delete-shared');
+  await p.getByRole('checkbox',{name:'Delete from Facebook',exact:true}).click();await wait(250);await snap('delete-shared-instagram-only');
+  await tap('Delete from Instagram');await wait(300);await snap('posted-details-after-delete');
   await tap('Back');await tab('Create');
 
   // Simple task: review → destinations → timing → confirm → partial failure → retry

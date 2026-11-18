@@ -3,7 +3,7 @@ import React from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, View } from 'react-native';
 import {useRef,useState} from 'react';
 import { Button, C, Card, ChoiceTile, Icon, Link, Segmented, s, T } from '../components/ui';
-import { SAMPLE_CAPTION, formatTime, type Post, type Message, type Farm, type Channel } from '../model/prototype';
+import { SAMPLE_CAPTION, formatTime, liveChannels, type Post, type Message, type Farm, type Channel } from '../model/prototype';
 import {ReplyArrival} from '../components/ReplyArrival';
 import {morphFrom,viewTransitionsOn} from '../lib/viewTransition';
 
@@ -73,7 +73,7 @@ export function Today({ manage, setManage, open, posts, openCalendar, selectPost
             const tint=status==='failed'?C.clayTint:isSampleDraft?C.yellow:status==='posted'?C.soft:C.bg;
             const color=status==='failed'?C.clayText:isSampleDraft?C.honeyText:status==='posted'?C.green:C.muted;
             const added=post.media.length?post.media.length+' item'+(post.media.length>1?'s':'')+' added':'';
-            const detail=post.scheduledAt&&status==='scheduled'?formatTime(post.scheduledAt):status==='draft'?(post.caption?'Caption ready':'No caption yet')+(added?' · '+added:''):post.channels.join(' · ');
+            const detail=post.scheduledAt&&status==='scheduled'?formatTime(post.scheduledAt):status==='draft'?(post.caption?'Caption ready':'No caption yet')+(added?' · '+added:''):status==='posted'?(liveChannels(post).join(' · ')||'Deleted from every account'):post.channels.join(' · ');
             const fresh=post.id===highlight;
             return <Highlight key={post.id} active={fresh}><Pressable accessibilityRole="button" accessibilityLabel={post.title} onPress={()=>selectPost(post)}>
               <Card style={{padding:14}}><View style={s.row}>

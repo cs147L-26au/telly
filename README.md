@@ -23,7 +23,7 @@ Open the URL Expo prints. It's a `localhost` address, so it only works on the co
 
 ### Reset the demo
 
-The web demo saves changes in **that browser's local storage**, and nothing is shared between people or devices. To start over, open the URL in a private window, or clear this site's data (Chrome: DevTools → Application → Storage → Clear site data). After you share the Wildflower draft (task 1), it correctly leaves Drafts, so reset before running task 1 again. On a phone, the app currently starts from the sample data every launch.
+The web demo saves changes in **that browser's local storage**, and nothing is shared between people or devices. To start over, open the URL in a private window, or clear this site's data (Chrome: DevTools → Application → Storage → Clear site data). After you share the Wildflower draft (task 1), it correctly leaves Drafts, so reset before running task 1 again. On a phone, changes are saved on the device; to start over, delete the Expo Go app's data (or reinstall Expo Go).
 
 ### Preview the animations
 
@@ -42,7 +42,7 @@ Vendors use Telly in the days before a market and in quiet moments at the stall:
 1. **Share a post Telly drafted for this week (simple).**
    - In Studio, open "Wildflower honey is back" under *Ready to review*.
    - Check the caption, choose destinations, pick *Post now*, confirm and share.
-   - The draft becomes the shared post. Open it from Studio → All posts → Posted.
+   - The draft becomes the shared post. Open it from Studio → All posts → Posted, where you can also edit its caption or delete it from chosen accounts.
 2. **Answer a customer's question (moderate).**
    - In Inbox, tap *Reply to maria.eats*.
    - Use or edit Telly's suggestion, or write your own.
@@ -59,6 +59,7 @@ Vendors use Telly in the days before a market and in quiet moments at the stall:
   - Publishing (`src/services/publishing.ts` returns fake results).
   - Scheduled delivery (a time and status are stored; no background job posts).
   - Sending replies.
+  - Editing or deleting a shared post. Each platform's real limits are respected: Instagram and Facebook allow caption edits; TikTok captions are fixed; a newsletter can't be recalled.
   - Add `?failPublish=Facebook` to the URL to rehearse a partial failure and retry.
 - **No AI service is called:**
   - "Use notes as caption" copies your notes and transcripts.
@@ -70,7 +71,7 @@ Vendors use Telly in the days before a market and in quiet moments at the stall:
   - Sample posts, including two already-shared posts.
   - Customer messages.
   - Four bundled farm photos.
-- **Storage:** web only, per browser. There's no sign-in, shared database or sync. Native builds don't persist yet.
+- **Storage:** on the device only (browser storage on the web, AsyncStorage on phones). There's no sign-in, shared database or sync.
 - **Input:**
   - Talk uses the browser's speech recognition where supported (Chrome, Safari) and needs microphone permission. Elsewhere, type or use keyboard dictation.
   - On iOS, Talk is typing or keyboard dictation only.
@@ -109,11 +110,11 @@ npm run test:e2e  # builds the web export, serves it, runs the browser walkthrou
 
 - `docs/HANDOFF.md`: what works, what's simulated, the work list and the proposed split.
 - `docs/HE-coverage.md`: all 51 heuristic-evaluation problems with status and evidence.
-- `docs/evidence/`: before (evaluated Figma med-fi) and after screenshots, plus comparison slides for the deck.
+- `docs/evidence/`: before (evaluated Figma med-fi) and after screenshots, comparison slides, and `deck-groups/` images for the team's HE slides.
 
 ## AI implementation record
 
-AI (Claude Code) was used to implement and revise the prototype's screens and interactions, including:
+An AI coding assistant was used to implement and revise the prototype's screens and interactions, including:
 - the transitions and launch intro
 - the sprout logo, app icon and other brand assets
 - the photo screen

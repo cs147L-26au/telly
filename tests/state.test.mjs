@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,validateShare,applyDeliveries,pendingChannels,writeFromStory} from '../src/model/prototype.ts';
+import {initialState,validateShare,applyDeliveries,pendingChannels,writeFromStory,liveChannels,captionEditTargets,removeFrom} from '../src/model/prototype.ts';
 const draft=initialState().posts[0], p={...draft,channels:['Instagram','Facebook']};
 test('every destination must be selected and connected and caption nonempty',()=>{
  assert.ok(validateShare(draft,['Instagram']));assert.ok(validateShare(p,['Facebook']));
@@ -12,3 +12,12 @@ test('retry targets only failed deliveries and retains previous success and draf
  const done=applyDeliveries(partial,[{channel:'Facebook',status:'success'}]);assert.equal(done.status,'posted');assert.deepEqual(pendingChannels(done),[]);assert.equal(done.deliveries[0],partial.deliveries[0]);assert.equal(p.status,'draft');
 });
 test('only text goes into suggested caption, in story order',()=>assert.equal(writeFromStory([{kind:'photo',text:'file.png'},{kind:'voice',text:'  Fresh mint  '},{kind:'note',text:'Saturday'}]),'Fresh mint\n\nSaturday'));
+
+test('shared posts: caption edits and removal follow each destination',()=>{
+  const shared={...draft,status:'posted',channels:['Instagram','TikTok','Newsletter'],deliveries:[{channel:'Instagram',status:'success'},{channel:'TikTok',status:'success'},{channel:'Newsletter',status:'success'}]};
+  assert.deepEqual(captionEditTargets(shared),{updates:['Instagram'],unchanged:['TikTok','Newsletter']});
+  const removed=removeFrom(shared,['Instagram','Newsletter']);
+  assert.deepEqual(liveChannels(removed),['TikTok','Newsletter']);
+  assert.equal(removed.deliveries.length,3);
+  assert.equal(removed.status,'posted');
+});
