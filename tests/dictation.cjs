@@ -1,8 +1,8 @@
 // Exercise the browser recognition event contract without capturing anyone's microphone.
-const {chromium}=require('playwright');
+const {launch}=require('./browser.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true});
+ const browser=await launch();
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   await page.addInitScript(()=>{window.SpeechRecognition=class{
