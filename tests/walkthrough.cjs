@@ -1,8 +1,8 @@
 // Serve the production export first. Use an isolated, temporary browser profile.
-const {chromium}=require('playwright');
+const {launch}=require('./browser.cjs');
 const assert=require('node:assert/strict');
 (async()=>{
-const browser=await chromium.launch({channel:'chrome',headless:true});
+const browser=await launch();
 try{
 const p=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
 p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(4500);
