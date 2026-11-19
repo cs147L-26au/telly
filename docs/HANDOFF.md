@@ -19,6 +19,7 @@ Checks run on the merged branch (web export, Chrome, 390×844):
   - Farm profile and team.
   - Reload persistence.
   - Editing a shared post's caption and deleting it from one account only.
+  - Adding, editing and deleting a market day.
 - Reduce Motion (web): with `prefers-reduced-motion: reduce`, no view transitions run and screens swap instantly. Without it, push and pop transitions run.
 - iOS: checked by hand in Expo Go on an iPhone 18 Pro **simulator**. That covered transitions, the launch intro, Studio, All posts with Posted, Add a photo, Drafting with Save as draft, and leaf titles. **No physical-device test yet.**
 
@@ -45,13 +46,13 @@ Checks run on the merged branch (web export, Chrome, 390×844):
 | Scheduling | Stores time and status; edit or delete a scheduled post | Implemented locally; delivery simulated | Background delivery only after real publishing | Teammate B | P2 | Post goes out at the set time | Server job |
 | Inbox / Sent | Seeded questions; compose, review, send, edit, delete; saved replies | Implemented locally; messages simulated | Real inbox sync is a separate scope from publishing | Teammate B | P2 | Real DM arrives | Messaging permission ≠ publishing permission |
 | Accounts | Connect and disconnect with warnings | Simulated (no OAuth) | Real OAuth for the chosen platform | Teammate B | P2 | Account connects for real | Platform developer account |
-| Farm profile, market days, team | Local edits | Implemented locally; no real invites or permissions | — | — | P2 | — | Auth |
+| Farm profile, market days, team | Local edits; market days can be added, edited and deleted | Implemented locally; no real invites or permissions | — | — | P2 | — | Auth |
 | Persistence (web) | localStorage per browser | Implemented locally | — | — | — | — | — |
 | Persistence (native) | Saved with AsyncStorage | Implemented locally (checked on the iOS simulator: a draft survived a restart) | Check on a real phone | Teammate A | P1 | Edits survive a restart on a real iPhone | — |
 | Shared data, sign-in, sync | None | Missing | Only if the team needs it for the final | Teammate A | P2 | — | Backend choice |
 | Branding and motion | Sprout logo, intro, leaf titles, iOS push/pop, web view transitions | Implemented locally | — | — | — | — | — |
 | Accessibility | Labels, 44–48 pt targets, words plus color, Reduce Motion | Partially verified | VoiceOver pass, contrast check, large text | Teammate A + Emma | P1 | Notes recorded for the README | 1 day |
-| HE evidence | 13 comparison slides + blank template | Ready for the team | Write rationale and goals (team, no AI) | Emma + team | P0 | Slides done | — |
+| HE evidence | 14 comparison slides + blank template | Ready for the team | Write rationale and goals (team, no AI) | Emma + team | P0 | Slides done | — |
 
 ## Proposed split
 

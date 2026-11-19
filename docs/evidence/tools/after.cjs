@@ -63,6 +63,10 @@ const out=path.resolve(__dirname,'..','after');
   // Stall: accounts → disconnect confirm → back on accounts
   await p.goto('http://127.0.0.1:8185/');await wait(1500);
   await tab('Stall');await snap('stall');
+  await p.getByText('Market days',{exact:true}).click();await wait(450);await snap('market-days');
+  await tap('Edit Palo Alto Market, Saturday');await snap('edit-market-day');
+  await tap('Delete market day');await p.mouse.wheel(0,900);await wait(300);await snap('edit-market-day-delete-confirm');
+  await tap('Keep market day');await tap('Back');await tap('Back');
   await p.getByText('Connected accounts',{exact:true}).click();await wait(450);await snap('connected-accounts');
   await tap('Disconnect Facebook');await snap('disconnect-confirm');
   await tap('Confirm disconnect');await wait(500);await snap('after-disconnect');

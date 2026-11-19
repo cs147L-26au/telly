@@ -16,7 +16,7 @@ export function Sprout({size=24,stem=C.green,front=C.green,back=LEAF,showStem=tr
 }
 export function Leaf({size=16,color=LEAF}:{size?:number;color?:string}){
   return <Svg width={size} height={size} viewBox="0 0 100 100">
-    <G rotation={-38} origin="50, 50"><Path d="M50 6C80 24 86 62 50 94C14 62 20 24 50 6Z" fill={color}/></G>
+    <G transform="rotate(-38 50 50)"><Path d="M50 6C80 24 86 62 50 94C14 62 20 24 50 6Z" fill={color}/></G>
   </Svg>;
 }
 

@@ -3,7 +3,9 @@ import { Image, Pressable, StyleSheet, Text, View, ViewStyle, TextStyle, StylePr
 export const C = {
   bg: '#FAF6EC', paper: '#FFFFFF', ink: '#26261C', muted: '#6B6A5C', line: '#E2DCCB',
   green: '#1F5230', soft: '#E3EEE4', pressed: '#163D24', gold: '#B97A12',
-  honeyText: '#7C540E', yellow: '#FBEFD5', clay: '#C0522F', clayText: '#9A3B1F', clayTint: '#F6E1DA',
+  honeyText: '#7C540E', yellow: '#FBEFD5',
+  // Warm sand for "from someone else" and summary panels, so chunks read apart from white cards.
+  sand: '#F1EADA', clay: '#C0522F', clayText: '#9A3B1F', clayTint: '#F6E1DA',
 };
 export const HEADING = 'Figtree_700Bold';
 export const icons = {

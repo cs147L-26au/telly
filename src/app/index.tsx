@@ -26,8 +26,8 @@ import {Week} from '../screens/Week';
 import {FarmForm,Team,AddMember} from '../screens/StallForms';
 import PostDetails from '../screens/PostDetails';
 import {MarketDays,AddMarket} from '../screens/MarketDays';
-import {nextMarket,weekdays,marketTime} from '../model/markets';
-const titles: Record<string,string> = {week:'This week',editReply:'Edit sent reply',story:'Drafting',type:'Add a note',talk:'Add a transcript',photo:'Add a photo',write:'Write caption',review:'Review post',edit:'Edit caption',share:'Choose destinations',timing:'When to share',schedule:'Schedule post',confirm:'Confirm sharing',result:'Post details',editScheduled:'Edit scheduled post',editShared:'Edit shared caption',deleteShared:'Delete shared post',publishedView:'Shared post',accounts:'Connected accounts',connect:'Connect account',disconnect:'Disconnect account?',reply:'Compose reply',markets:'Market days',addMarket:'Add market day',team:'Team',member:'Add team member',profile:'Edit farm profile',deleteScheduled:'Delete scheduled post'};
+import {nextMarket,weekdays,marketTime,type Market} from '../model/markets';
+const titles: Record<string,string> = {week:'This week',editReply:'Edit sent reply',story:'Drafting',type:'Add a note',talk:'Add a transcript',photo:'Add a photo',write:'Write caption',review:'Review post',edit:'Edit caption',share:'Choose destinations',timing:'When to share',schedule:'Schedule post',confirm:'Confirm sharing',result:'Post details',editScheduled:'Edit scheduled post',editShared:'Edit shared caption',deleteShared:'Delete shared post',publishedView:'Shared post',accounts:'Connected accounts',connect:'Connect account',disconnect:'Disconnect account?',reply:'Compose reply',markets:'Market days',addMarket:'Add market day',editMarket:'Edit market day',team:'Team',member:'Add team member',profile:'Edit farm profile',deleteScheduled:'Delete scheduled post'};
 const audience:Record<Channel,string>={Instagram:'Visual posts for followers',Facebook:'Updates for your local community',Newsletter:'Email for market subscribers',TikTok:'Short-form discovery feed'};
 const account=(c:Channel)=>c==='Facebook' || c==='Newsletter' ? "Jenny’s Farm" : '@jennyshoney';
 const mediumLabel={photo:'Photo',voice:'Transcript',note:'Note'};
@@ -69,6 +69,7 @@ export default function App(){
  const [justSaved,setJustSaved]=useState<string|null>(null);
  // Destinations picked on the Delete shared post screen.
  const [removeSel,setRemoveSel]=useState<Channel[]>([]);
+ const [editingMarket,setEditingMarket]=useState<Market|null>(null);
  useEffect(()=>{
    if(!notice)return;
    const timer=setTimeout(()=>{setNotice('');setArrival(null);setJustSaved(null);},4000);
@@ -138,7 +139,11 @@ export default function App(){
  // Previews only exist for connected accounts; unconnected platforms are explained in their destination cards.
  const picker=(channels:Channel[])=><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{channels.filter(c=>state.accounts.includes(c)).map(c=><Pressable key={c} accessibilityRole="tab" accessibilityLabel={c+' preview'} accessibilityState={{selected:c===preview}} onPress={()=>setPreview(c)} style={{minHeight:44,justifyContent:'center',paddingHorizontal:12,borderRadius:10,borderWidth:1,borderColor:c===preview?C.green:C.line,backgroundColor:c===preview?C.soft:C.paper}}><T style={{fontSize:14,color:c===preview?C.green:C.muted,fontWeight:c===preview?'600':'400'}}>{c}</T></Pressable>)}</View>;
  const beginReply=(m:Message,own=false)=>{setMsg(m);setReply(own?'':m.suggestion);go('reply');};
- const context=msg&&<Card><T style={s.muted}>@{msg.name} · {msg.platform} · {msg.time}</T><T style={[s.h3,{marginTop:6}]}>{msg.question}</T></Card>;
+ // The customer's message sits in a sand panel as an incoming bubble, apart from the reply you write.
+ const context=msg&&<View style={{backgroundColor:C.sand,borderRadius:16,padding:14,gap:8}}>
+   <T style={{fontSize:13,fontWeight:'600',color:C.muted}}>@{msg.name} · {msg.platform} · {msg.time}</T>
+   <View style={{alignSelf:'flex-start',maxWidth:'92%',backgroundColor:C.paper,borderRadius:16,borderTopLeftRadius:4,paddingHorizontal:14,paddingVertical:10}}><T style={s.h3}>{msg.question}</T></View>
+ </View>;
  const step=['type','talk','photo','story'].includes(screen)?0:screen==='write'?1:['review','edit'].includes(screen)?2:['share','timing','schedule','confirm'].includes(screen)?3:-1;
  // Gather is shown on the draft and its inputs while creating; it's hidden when editing from Review.
  const showProgress=step>=0&&!(step===0&&path.includes('review'));
@@ -237,7 +242,19 @@ export default function App(){
    <T style={[s.muted,{marginTop:-6,marginBottom:8}]}>{upcoming?'Suggested: '+formatTime(suggestedTime)+', before '+upcoming.market.name+' opens.':'Pick any future date and time.'}</T>
    {choice('Post now',()=>{setWhen('now');go('confirm');})}</>}
  {screen==='schedule'&&<><T>{upcoming?'Next market: '+upcoming.market.name+' · '+weekdays[upcoming.market.day]+', '+marketTime(upcoming.market.start):'Choose when to schedule this post.'}</T><ScheduleFields value={date} onChange={setDate}/>{!(Date.parse(date)>Date.now())&&<T style={{color:C.clayText}}>Choose a future time.</T>}</>}
- {screen==='confirm'&&<><T style={s.h2}>{when==='later'?'Schedule this post?':'Share this post now?'}</T><Card>{post.channels.map(c=><T key={c}>{c} · {account(c)}</T>)}<T style={s.muted}>{when==='later'?formatTime(date):'Immediately'}</T></Card><T>{post.caption}</T></>}
+ {screen==='confirm'&&<><T style={s.h2}>{when==='later'?'Schedule this post?':'Share this post now?'}</T>
+   {/* Where and when in a sand panel; the post itself in a white panel. */}
+   <View style={{backgroundColor:C.sand,borderRadius:16,padding:14,gap:6}}>
+     <T style={{fontSize:13,fontWeight:'600',color:C.muted}}>{when==='later'?'SCHEDULED FOR':'SHARING TO'}</T>
+     {when==='later'&&<View style={[s.row,{gap:6}]}><Icon name="clock" size={16} color={C.ink}/><T style={s.h3}>{formatTime(date)}</T></View>}
+     {post.channels.map(c=><T key={c} style={{fontWeight:'600'}}>{c} · {account(c)}</T>)}
+     {when!=='later'&&<T style={s.muted}>Immediately</T>}
+   </View>
+   <View style={{backgroundColor:C.paper,borderRadius:16,borderWidth:1,borderColor:C.line,padding:12,gap:10}}>
+     {post.media.filter(m=>m.kind==='photo'&&m.uri).slice(0,1).map(m=><Image key={m.id} source={photoSource(m.uri)} accessibilityLabel={m.text} style={{width:'100%',height:160,borderRadius:10}}/>)}
+     <T>{post.caption}</T>
+   </View>
+ </>}
  {screen==='result'&&<PostDetails post={post} account={account} onDelete={()=>go('deleteScheduled')}
    onEdit={()=>{setEntry(post.caption);setDate(post.scheduledAt||suggestedTime);go('editScheduled');}}
    onPreview={channel=>{setPreview(channel);go('publishedView');}}
@@ -263,8 +280,11 @@ export default function App(){
    setState(st=>({...st,savedReplies:[...new Set([...st.savedReplies,reply.trim()])]}));setNotice('Saved for future replies.');
  }}/></>}
 
- {screen==='markets'&&<MarketDays markets={state.markets} onAdd={()=>go('addMarket')}/>}
+ {screen==='markets'&&<MarketDays markets={state.markets} onAdd={()=>go('addMarket')} onEdit={m=>{setEditingMarket(m);go('editMarket');}}/>}
  {screen==='addMarket'&&<AddMarket markets={state.markets} onSave={market=>{setState(st=>({...st,markets:[...st.markets,market]}));back();setNotice('Market day saved.');}}/>}
+ {screen==='editMarket'&&editingMarket&&<AddMarket key={editingMarket.id} markets={state.markets} initial={editingMarket}
+   onSave={market=>{setState(st=>({...st,markets:st.markets.map(m=>m.id===market.id?market:m)}));back();setNotice('Market day updated.');}}
+   onDelete={()=>{setState(st=>({...st,markets:st.markets.filter(m=>m.id!==editingMarket.id)}));back();setNotice(editingMarket.name+' deleted.');}}/>}
  {screen==='profile'&&<FarmForm farm={state.farm} save={farm=>{setState(st=>({...st,farm}));back();setNotice('Farm profile saved.');}}/>}
  {screen==='team'&&<Team owner={state.farm.owner} members={state.members} add={()=>go('member')}/>}
  {screen==='member'&&<AddMember members={state.members} save={member=>{setState(st=>({...st,members:[...st.members,member]}));back();setNotice('Member added.');}}/>}

@@ -14,13 +14,14 @@ export function ReplyComposer({message,reply,change,saved,save}:Props){
       <T>{message.suggestion}</T>
       <View style={{alignSelf:'flex-start'}}><Button secondary label="Use suggested reply" onPress={()=>change(message.suggestion)}/></View>
     </View>}
-    <View style={{gap:6}}>
-      <T style={s.h3}>Your reply</T>
+    {/* Your part: a sage panel holding the reply box and Save for reuse. */}
+    <View style={{backgroundColor:C.soft,borderRadius:16,padding:14,gap:10}}>
+      <T style={[s.h3,{color:C.green}]}>Your reply</T>
       <TextInput accessibilityLabel="Your reply" multiline value={reply} onChangeText={change} placeholder={'Write to @'+message.name+'…'} placeholderTextColor={C.muted} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} style={[s.input,{minHeight:108,borderColor:focused?C.green:C.line}]}/>
+      <Pressable accessibilityRole="button" accessibilityLabel="Save for reuse" accessibilityState={{disabled:!canSave}} disabled={!canSave} onPress={save} style={{alignSelf:'flex-start',borderRadius:10,minHeight:46,justifyContent:'center',paddingHorizontal:16,backgroundColor:C.paper,borderWidth:1,borderColor:canSave?C.green:C.line}}>
+        <T style={{fontWeight:'600',color:canSave?C.green:C.muted}}>{alreadySaved?'✓ Saved for reuse':'Save for reuse'}</T>
+      </Pressable>
     </View>
-    <Pressable accessibilityRole="button" accessibilityLabel="Save for reuse" accessibilityState={{disabled:!canSave}} disabled={!canSave} onPress={save} style={{alignSelf:'flex-start',borderRadius:10,minHeight:46,justifyContent:'center',paddingHorizontal:16,backgroundColor:canSave?C.soft:'#EBEBE7'}}>
-      <T style={{fontWeight:'600',color:canSave?C.green:C.muted}}>{alreadySaved?'✓ Saved for reuse':'Save for reuse'}</T>
-    </Pressable>
     {!!saved.length&&<View style={{borderTopWidth:1,borderColor:C.line}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Saved replies" accessibilityState={{expanded}} onPress={()=>setExpanded(!expanded)} style={[s.row,{justifyContent:'space-between',minHeight:48}]}><T style={s.h3}>Saved replies ({saved.length})</T><T style={{color:C.green}}>{expanded?'−':'+'}</T></Pressable>
       {expanded&&<View style={{gap:8}}>
