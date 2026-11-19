@@ -10,9 +10,9 @@ export type Post = {
   channels: Channel[]; deliveries: Delivery[]; scheduledAt?: string;
 };
 export type Message = { id: string; name: string; platform: string; time: string; question: string; suggestion: string; reply?: string };
-export type Farm = {name:string; owner:string; location:string; description:string};
+export type Farm = {name:string; owner:string; location:string; description:string; photo?:string};
 export type Member = {id:string; name:string; email?:string; role:string};
-export const defaultFarm:Farm={name:"Jenny's Farm",owner:'Jenny Chen',location:'Palo Alto',description:'Local wildflower honey'};
+export const defaultFarm:Farm={name:"Jenny's Farm",owner:'Jenny Chen',location:'Palo Alto',description:'Local wildflower honey',photo:'demo:calave'};
 export const defaultMembers:Member[]=[{id:'sam',name:'Sam Lee',role:'Replies to messages'}];
 export type PrototypeState = { version: 1; demoPhotosAdded?:boolean; postedAdded?:boolean; farm:Farm; members:Member[]; markets: Market[]; posts: Post[]; messages: Message[]; accounts: Channel[]; savedReplies: string[] };
 export const SAMPLE_CAPTION = 'Wildflower honey is back! 🌼 The bees loved the spring rain. Small batch, only 40 jars. Find us Saturday at Palo Alto Market, 9–1.';

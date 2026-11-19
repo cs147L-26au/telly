@@ -3,7 +3,7 @@ import {SourceTile, type Picked} from './PhotoSources';
 
 // One hidden file input serves both tiles: "Take photo" adds capture=environment so phones open
 // the camera; desktops fall back to the file chooser.
-export default function PhotoPicker({onPick,onGenerate}:{onPick:(picked:Picked)=>void;onGenerate:()=>void}){
+export default function PhotoPicker({onPick,onGenerate}:{onPick:(picked:Picked)=>void;onGenerate?:()=>void}){
   const ref=useRef<HTMLInputElement>(null);
   const open=(camera:boolean)=>{
     const input=ref.current;if(!input)return;
@@ -22,6 +22,6 @@ export default function PhotoPicker({onPick,onGenerate}:{onPick:(picked:Picked)=
     }}/>
     <SourceTile label="Camera roll" icon="image" onPress={()=>open(false)}/>
     <SourceTile label="Take photo" icon="camera" onPress={()=>open(true)}/>
-    <SourceTile label="Generate" icon="spark" telly onPress={onGenerate}/>
+    {onGenerate&&<SourceTile label="Generate" icon="spark" telly onPress={onGenerate}/>}
   </>;
 }

@@ -17,10 +17,10 @@ async function pick(camera:boolean):Promise<Picked>{
     return {error:camera?'The camera isn’t available on this device.':'We couldn’t open your photos.'};
   }
 }
-export default function PhotoPicker({onPick,onGenerate}:{onPick:(picked:Picked)=>void;onGenerate:()=>void}){
+export default function PhotoPicker({onPick,onGenerate}:{onPick:(picked:Picked)=>void;onGenerate?:()=>void}){
   return <>
     <SourceTile label="Camera roll" icon="image" onPress={()=>pick(false).then(onPick)}/>
     <SourceTile label="Take photo" icon="camera" onPress={()=>pick(true).then(onPick)}/>
-    <SourceTile label="Generate" icon="spark" telly onPress={onGenerate}/>
+    {onGenerate&&<SourceTile label="Generate" icon="spark" telly onPress={onGenerate}/>}
   </>;
 }

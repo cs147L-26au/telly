@@ -18,7 +18,7 @@ import PostPreview from '../components/PostPreview';
 import ScheduleFields from '../components/ScheduleFields';
 import { Inbox, Stall, Tab, Today } from '../screens/Home';
 import { usePrototype } from '../hooks/usePrototype';
-import { AFTER_SHARING, CHANNELS, Channel, Medium, Post, Message, applyDeliveries, captionEditTargets, formatTime, freshPost, liveChannels, nextMarketDate, pendingChannels, removeFrom, validateShare, writeFromStory } from '../model/prototype';
+import { AFTER_SHARING, CHANNELS, Channel, Medium, Member, Post, Message, applyDeliveries, captionEditTargets, formatTime, freshPost, liveChannels, nextMarketDate, pendingChannels, removeFrom, validateShare, writeFromStory } from '../model/prototype';
 import {DeleteSharedPost, EditSharedCaption, list} from '../screens/SharedPostActions';
 import { publishDemo } from '../services/publishing';
 
@@ -27,7 +27,7 @@ import {FarmForm,Team,AddMember} from '../screens/StallForms';
 import PostDetails from '../screens/PostDetails';
 import {MarketDays,AddMarket} from '../screens/MarketDays';
 import {nextMarket,weekdays,marketTime,type Market} from '../model/markets';
-const titles: Record<string,string> = {week:'This week',editReply:'Edit sent reply',story:'Drafting',type:'Add a note',talk:'Add a transcript',photo:'Add a photo',write:'Write caption',review:'Review post',edit:'Edit caption',share:'Choose destinations',timing:'When to share',schedule:'Schedule post',confirm:'Confirm sharing',result:'Post details',editScheduled:'Edit scheduled post',editShared:'Edit shared caption',deleteShared:'Delete shared post',publishedView:'Shared post',accounts:'Connected accounts',connect:'Connect account',disconnect:'Disconnect account?',reply:'Compose reply',markets:'Market days',addMarket:'Add market day',editMarket:'Edit market day',team:'Team',member:'Add team member',profile:'Edit farm profile',deleteScheduled:'Delete scheduled post'};
+const titles: Record<string,string> = {week:'This week',editReply:'Edit sent reply',story:'Drafting',type:'Add a note',talk:'Add a transcript',photo:'Add a photo',write:'Write caption',review:'Review post',edit:'Edit caption',share:'Choose destinations',timing:'When to share',schedule:'Schedule post',confirm:'Confirm sharing',result:'Post details',editScheduled:'Edit scheduled post',editShared:'Edit shared caption',deleteShared:'Delete shared post',publishedView:'Shared post',accounts:'Connected accounts',connect:'Connect account',disconnect:'Disconnect account?',reply:'Compose reply',markets:'Market days',addMarket:'Add market day',editMarket:'Edit market day',team:'Team',member:'Add team member',editMember:'Edit team member',profile:'Edit farm profile',deleteScheduled:'Delete scheduled post'};
 const audience:Record<Channel,string>={Instagram:'Visual posts for followers',Facebook:'Updates for your local community',Newsletter:'Email for market subscribers',TikTok:'Short-form discovery feed'};
 const account=(c:Channel)=>c==='Facebook' || c==='Newsletter' ? "Jenny’s Farm" : '@jennyshoney';
 const mediumLabel={photo:'Photo',voice:'Transcript',note:'Note'};
@@ -70,6 +70,7 @@ export default function App(){
  // Destinations picked on the Delete shared post screen.
  const [removeSel,setRemoveSel]=useState<Channel[]>([]);
  const [editingMarket,setEditingMarket]=useState<Market|null>(null);
+ const [editingMember,setEditingMember]=useState<Member|null>(null);
  useEffect(()=>{
    if(!notice)return;
    const timer=setTimeout(()=>{setNotice('');setArrival(null);setJustSaved(null);},4000);
@@ -81,6 +82,7 @@ export default function App(){
    setMsg(message);setReply(message.reply||'');setArrival(null);go('editReply');
  };
  const [helpOpen,setHelpOpen]=useState(false),[dictating,setDictating]=useState(false);
+ const talkInput=useRef<React.ComponentRef<typeof TextInput>>(null);
  const [busy,setBusy]=useState(false),lock=useRef(false);
  const go=(v:string)=>{setNotice('');setSwitched(false);setPath(p=>[...p,v]);};
  const back=()=>{
@@ -134,7 +136,7 @@ export default function App(){
   }finally{lock.current=false;setBusy(false);}
  }
  const choice=(label:string,fn:()=>void,active=false)=><Button key={label} label={label} secondary={!active} onPress={fn}/>;
- const field=(label:string,value:string,fn:(v:string)=>void,placeholder:string)=><TextInput multiline accessibilityLabel={label} value={value} onChangeText={fn} placeholder={placeholder} placeholderTextColor={C.muted} style={s.input}/>;
+ const field=(label:string,value:string,fn:(v:string)=>void,placeholder:string,ref?:React.Ref<React.ComponentRef<typeof TextInput>>)=><TextInput ref={ref} multiline accessibilityLabel={label} value={value} onChangeText={fn} placeholder={placeholder} placeholderTextColor={C.muted} style={s.input}/>;
  const previewCard=(edit=false)=> <PostPreview post={post} channel={preview} published={post.deliveries.some(d=>d.channel===preview&&d.status==='success')} onEdit={edit?editCaption:undefined}/>;
  // Previews only exist for connected accounts; unconnected platforms are explained in their destination cards.
  const picker=(channels:Channel[])=><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{channels.filter(c=>state.accounts.includes(c)).map(c=><Pressable key={c} accessibilityRole="tab" accessibilityLabel={c+' preview'} accessibilityState={{selected:c===preview}} onPress={()=>setPreview(c)} style={{minHeight:44,justifyContent:'center',paddingHorizontal:12,borderRadius:10,borderWidth:1,borderColor:c===preview?C.green:C.line,backgroundColor:c===preview?C.soft:C.paper}}><T style={{fontSize:14,color:c===preview?C.green:C.muted,fontWeight:c===preview?'600':'400'}}>{c}</T></Pressable>)}</View>;
@@ -207,7 +209,7 @@ export default function App(){
  {screen==='story'&&<StoryInputs media={post.media} edit={editMedium} remove={m=>{update({media:post.media.filter(x=>x.id!==m.id)});setNotice('Removed from draft.');}}/>}
 
   {screen==='type'&&<>{field('Story note',entry,setEntry,'e.g., Our small batch of wildflower honey is back.')}</>}
- {screen==='talk'&&<><Dictation append={words=>setEntry(previous=>[previous.trimEnd(),words].filter(Boolean).join(' '))} onActive={setDictating}/>{field('Voice transcript',entry,setEntry,'Type what you would tell a customer…')}</>}
+ {screen==='talk'&&<><Dictation append={words=>setEntry(previous=>[previous.trimEnd(),words].filter(Boolean).join(' '))} onActive={setDictating} focus={()=>talkInput.current?.focus()}/>{field('Voice transcript',entry,setEntry,'Type what you would tell a customer…',talkInput)}</>}
  {screen==='photo'&&<PhotoScreen photo={photo} photoName={photoName} recent={recentPhotos(state.posts)} choose={(uri,name)=>{setPhoto(uri);setPhotoName(name);}}/>}
  {(screen==='write'||screen==='edit')&&<>
    {screen==='write'&&!!notes&&<View style={{gap:5}}>
@@ -285,8 +287,11 @@ export default function App(){
  {screen==='editMarket'&&editingMarket&&<AddMarket key={editingMarket.id} markets={state.markets} initial={editingMarket}
    onSave={market=>{setState(st=>({...st,markets:st.markets.map(m=>m.id===market.id?market:m)}));back();setNotice('Market day updated.');}}
    onDelete={()=>{setState(st=>({...st,markets:st.markets.filter(m=>m.id!==editingMarket.id)}));back();setNotice(editingMarket.name+' deleted.');}}/>}
- {screen==='profile'&&<FarmForm farm={state.farm} save={farm=>{setState(st=>({...st,farm}));back();setNotice('Farm profile saved.');}}/>}
- {screen==='team'&&<Team owner={state.farm.owner} members={state.members} add={()=>go('member')}/>}
+ {screen==='profile'&&<FarmForm farm={state.farm} posts={state.posts} save={farm=>{setState(st=>({...st,farm}));back();setNotice('Farm profile saved.');}}/>}
+ {screen==='team'&&<Team owner={state.farm.owner} members={state.members} add={()=>go('member')} edit={m=>{setEditingMember(m);go('editMember');}}/>}
+ {screen==='editMember'&&editingMember&&<AddMember key={editingMember.id} members={state.members} initial={editingMember}
+   save={member=>{setState(st=>({...st,members:st.members.map(m=>m.id===member.id?member:m)}));back();setNotice('Changes saved.');}}
+   onRemove={()=>{setState(st=>({...st,members:st.members.filter(m=>m.id!==editingMember.id)}));back();setNotice(editingMember.name+' removed from your team.');}}/>}
  {screen==='member'&&<AddMember members={state.members} save={member=>{setState(st=>({...st,members:[...st.members,member]}));back();setNotice('Member added.');}}/>}
  </ScrollView>
  {action&&<View style={{padding:12,paddingBottom:Math.max(12,bottomInset),borderTopWidth:1,borderColor:C.line,backgroundColor:C.paper}}>{action}</View>}

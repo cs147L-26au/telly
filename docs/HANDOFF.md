@@ -20,6 +20,7 @@ Checks run on the merged branch (web export, Chrome, 390×844):
   - Reload persistence.
   - Editing a shared post's caption and deleting it from one account only.
   - Adding, editing and deleting a market day.
+  - Changing the farm photo, editing a team member's role and removing a member.
 - Reduce Motion (web): with `prefers-reduced-motion: reduce`, no view transitions run and screens swap instantly. Without it, push and pop transitions run.
 - iOS: checked by hand in Expo Go on an iPhone 18 Pro **simulator**. That covered transitions, the launch intro, Studio, All posts with Posted, Add a photo, Drafting with Save as draft, and leaf titles. **No physical-device test yet.**
 
@@ -34,7 +35,7 @@ Checks run on the merged branch (web export, Chrome, 390×844):
 | Studio: Create, All posts (Drafts / Scheduled / Posted), This week | Works; Posted is folded with a count | Implemented locally | Final visual review | Emma | P0 | Three tasks feel right in a fresh window | 0.5 day |
 | Gather: Talk, Photo, Type; Drafting screen | Notes, editable transcripts, photos; edit, replace, remove; help | Implemented locally (web) | iOS Talk is typing only | Emma | P0 | Task 3 completes on web and phone | — |
 | Browser dictation | Uses the browser's SpeechRecognition | Implemented locally (supported browsers) | None for the demo | — | — | — | Needs mic permission |
-| Native dictation | Keyboard dictation only | Missing | Optional: speech module in a dev build | Teammate A | P2 | Talk records on iPhone | Dev build; 1 day |
+| Native dictation | "Start dictation" opens the keyboard and points to its microphone key | Missing | Optional: speech module in a dev build | Teammate A | P2 | Talk records on iPhone | Dev build; 1 day |
 | Photo: camera roll / take photo | Web file chooser; native `expo-image-picker` | Implemented (web); **needs verification** (device) | Test on a real iPhone: permissions, cancel, large photos | Teammate A | P1 | Photo from the phone appears in the draft | Physical phone; 0.5 day |
 | Photo: Generate | Picks a bundled photo matching the prompt, labelled "✦ Generated" | Simulated | Optional real image model through a server | Teammate B | P2 | Real image returned with a fallback | API key on server; cost |
 | Caption | "Use notes as caption" copies text; free editing | Implemented locally; AI caption missing | Optional caption endpoint | Teammate B | P2 | Endpoint returns a draft; the demo still works offline | Server + key; 1–2 days |
@@ -46,7 +47,7 @@ Checks run on the merged branch (web export, Chrome, 390×844):
 | Scheduling | Stores time and status; edit or delete a scheduled post | Implemented locally; delivery simulated | Background delivery only after real publishing | Teammate B | P2 | Post goes out at the set time | Server job |
 | Inbox / Sent | Seeded questions; compose, review, send, edit, delete; saved replies | Implemented locally; messages simulated | Real inbox sync is a separate scope from publishing | Teammate B | P2 | Real DM arrives | Messaging permission ≠ publishing permission |
 | Accounts | Connect and disconnect with warnings | Simulated (no OAuth) | Real OAuth for the chosen platform | Teammate B | P2 | Account connects for real | Platform developer account |
-| Farm profile, market days, team | Local edits; market days can be added, edited and deleted | Implemented locally; no real invites or permissions | — | — | P2 | — | Auth |
+| Farm profile, market days, team | Local edits; farm photo, market days and team members (role, removal) are editable; roles are described but not enforced | Implemented locally; no real invites or permissions | — | — | P2 | — | Auth |
 | Persistence (web) | localStorage per browser | Implemented locally | — | — | — | — | — |
 | Persistence (native) | Saved with AsyncStorage | Implemented locally (checked on the iOS simulator: a draft survived a restart) | Check on a real phone | Teammate A | P1 | Edits survive a restart on a real iPhone | — |
 | Shared data, sign-in, sync | None | Missing | Only if the team needs it for the final | Teammate A | P2 | — | Backend choice |
