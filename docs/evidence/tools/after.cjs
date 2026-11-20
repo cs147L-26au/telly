@@ -32,7 +32,7 @@ const out=path.resolve(__dirname,'..','after');
   // Simple task: review → destinations → timing → confirm → partial failure → retry
   await tap('Review draft: Wildflower honey is back');await snap('review-post');
   await tap('Choose destinations');await snap('where-should-it-go-empty');
-  await tap('Select Instagram');await tap('Select Facebook');await snap('where-should-it-go-selected');
+  await p.getByRole('checkbox',{name:'Instagram',exact:true}).click();await p.getByRole('checkbox',{name:'Facebook',exact:true}).click();await wait(450);await snap('where-should-it-go-selected');
   await tap('Continue to timing');await snap('when-to-share');
   await tap('Post now');await snap('confirm-share');
   await tap('Share post');await wait(1200);await snap('share-partial-failure');

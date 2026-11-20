@@ -16,9 +16,10 @@ const errors:Record<string,string>={
   'no-speech':'No speech detected. Try again or type below.',
   network:'The speech service could not connect. Try again or use keyboard dictation.',
 };
-export default function Dictation({append,onActive}:DictationProps){
+export default function Dictation({append,onActive,onPartial}:DictationProps){
   const ref=useRef<Recognition|null>(null);
-  const [active,setActive]=useState(false),[partial,setPartial]=useState(''),[error,setError]=useState('');
+  const [active,setActive]=useState(false),[error,setError]=useState('');
+  const setPartial=(text:string)=>onPartial?.(text);
   const w=typeof window==='undefined'?undefined:window as SpeechWindow;
   const Engine=w?.SpeechRecognition||w?.webkitSpeechRecognition;
   useEffect(()=>()=>{const r=ref.current;if(r){r.onresult=r.onerror=r.onend=null;r.abort();ref.current=null;}onActive(false);},[onActive]);
@@ -43,7 +44,7 @@ export default function Dictation({append,onActive}:DictationProps){
   }
   return <View style={{gap:8}}>
     {Engine?<><Button icon="mic" secondary label={active?'Stop dictation':'Start dictation'} onPress={()=>active?ref.current?.stop():start()}/>
-    {active&&<T style={s.muted}>{partial||'Listening…'}</T>}</>:null}
+    {active&&<T style={s.muted}>● Listening… your words appear in the box below.</T>}</>:null}
     {!!error&&<T>{error}</T>}
   </View>;
 }

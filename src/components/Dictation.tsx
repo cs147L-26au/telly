@@ -1,7 +1,8 @@
 import React,{useState} from 'react';
 import {View} from 'react-native';
 import {Button,C,Icon,T} from './ui';
-export type DictationProps={append:(text:string)=>void;onActive:(active:boolean)=>void;focus?:()=>void};
+// onPartial gets the words still being recognised, so the screen can show them in the text box.
+export type DictationProps={append:(text:string)=>void;onActive:(active:boolean)=>void;onPartial?:(text:string)=>void;focus?:()=>void};
 // Native: apps can't start iOS keyboard dictation themselves, so this opens the transcript field's
 // keyboard and points to its microphone key. Words dictated there land in the field as usual.
 export default function Dictation({focus}:DictationProps){
