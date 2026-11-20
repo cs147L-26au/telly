@@ -71,9 +71,11 @@ export default function App(){
  const [removeSel,setRemoveSel]=useState<Channel[]>([]);
  const [editingMarket,setEditingMarket]=useState<Market|null>(null);
  const [editingMember,setEditingMember]=useState<Member|null>(null);
+ // The saved-draft and sent-reply highlights belong to the toast that announced them. When the toast
+ // ends, early (switching tabs clears it) or on its timer, they end too, so they never replay later.
  useEffect(()=>{
-   if(!notice)return;
-   const timer=setTimeout(()=>{setNotice('');setArrival(null);setJustSaved(null);},4000);
+   if(!notice){setArrival(null);setJustSaved(null);return;}
+   const timer=setTimeout(()=>setNotice(''),4000);
    return ()=>clearTimeout(timer);
  },[notice]);
  const [deletingReply,setDeletingReply]=useState<Message|null>(null);

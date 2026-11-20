@@ -28,7 +28,7 @@ export function Highlight({active,children}:{active:boolean;children:React.React
     });
     return()=>{mounted=false;animation?.stop();ring.setValue(0);pop.setValue(1);};
   },[active,pop,ring]);
-  return <Animated.View style={{transform:[{scale:pop.interpolate({inputRange:[0,1],outputRange:[0.96,1]})}]}}>
+  return <Animated.View nativeID={active?'telly-just-saved':undefined} style={{transform:[{scale:pop.interpolate({inputRange:[0,1],outputRange:[0.96,1]})}]}}>
     {children}
     <Animated.View pointerEvents="none" style={{position:'absolute',top:-4,left:-4,right:-4,bottom:-4,borderRadius:20,borderWidth:2.5,borderColor:C.green,opacity:ring}}/>
   </Animated.View>;
