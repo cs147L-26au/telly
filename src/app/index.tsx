@@ -20,7 +20,7 @@ import { Inbox, Stall, Tab, Today } from '../screens/Home';
 import { usePrototype } from '../hooks/usePrototype';
 import { AFTER_SHARING, CHANNELS, Channel, Medium, Member, Post, Message, applyDeliveries, captionEditTargets, formatTime, freshPost, liveChannels, nextMarketDate, pendingChannels, removeFrom, validateShare, writeFromStory } from '../model/prototype';
 import {DeleteSharedPost, EditSharedCaption, list} from '../screens/SharedPostActions';
-import { publishDemo } from '../services/publishing';
+import { editSharedCaption, publish, removeShared } from '../services/publishing';
 
 import {Week} from '../screens/Week';
 import {FarmForm,Team,AddMember} from '../screens/StallForms';
@@ -134,7 +134,7 @@ export default function App(){
   try{
    // The draft itself becomes the scheduled or shared post, so it never lingers as a duplicate.
    const copy=retry?post:{...post,deliveries:[]};
-   const out:Post=when==='later'&&!retry?{...copy,status:'scheduled',scheduledAt:date}:applyDeliveries(copy,await publishDemo(copy,pendingChannels(copy)));
+   const out:Post=when==='later'&&!retry?{...copy,status:'scheduled',scheduledAt:date}:applyDeliveries(copy,await publish(copy,pendingChannels(copy)));
    persist(out);setPost(out);setPreview(out.channels[0]);setManage(true);setPath(['home','result'],'push');
    setNotice(out.status==='scheduled'?'✓ Post scheduled.':out.status==='posted'?'✓ Post shared.':'⚠ Some destinations didn’t go through.');
   }finally{lock.current=false;setBusy(false);}
@@ -179,10 +179,12 @@ export default function App(){
  });
  if(screen==='schedule')action=primary('Review schedule',()=>go('confirm'),!(Date.parse(date)>Date.now()));
  if(screen==='confirm')action=primary(busy?'Sharing…':when==='later'?'Schedule post':'Share post',()=>deliver(),busy||!!shareError);
- if(screen==='editShared')action=primary('Save caption',()=>{
-   const {updates}=captionEditTargets(post);
-   update({caption:entry.trim()});back();setNotice('Caption updated on '+list(updates)+'.');
- },!entry.trim()||entry.trim()===post.caption);
+ if(screen==='editShared')action=primary(busy?'Saving…':'Save caption',async()=>{
+   const {updates}=captionEditTargets(post),caption=entry.trim();
+   setBusy(true);const result=await editSharedCaption(post,updates,caption);setBusy(false);
+   if(!result.ok){setNotice('⚠ '+result.error);return;}
+   update({caption});back();setNotice('Caption updated on '+list(updates)+'.');
+ },busy||!entry.trim()||entry.trim()===post.caption);
  if(screen==='editScheduled')action=primary('Save changes',()=>{
    if(post.status!=='scheduled'||!entry.trim()||!(Date.parse(date)>Date.now()))return;
    update({caption:entry.trim(),scheduledAt:date});back();setNotice('Changes saved.');
@@ -276,7 +278,11 @@ export default function App(){
  {screen==='editShared'&&<EditSharedCaption post={post} value={entry} onChange={setEntry}/>}
  {screen==='deleteShared'&&<><DeleteSharedPost post={post} selected={removeSel} toggle={c=>setRemoveSel(sel=>sel.includes(c)?sel.filter(x=>x!==c):[...sel,c])}/>
    <Button secondary label="Keep post" onPress={back}/>
-   <Button destructive disabled={!removeSel.length} label={removeSel.length?'Delete from '+list(removeSel):'Choose where to delete it'} onPress={()=>{const gone=removeSel;update(removeFrom(post,gone));back();setNotice('Deleted from '+list(gone)+'.');}}/>
+   <Button destructive disabled={busy||!removeSel.length} label={busy?'Deleting…':removeSel.length?'Delete from '+list(removeSel):'Choose where to delete it'} onPress={async()=>{
+     setBusy(true);const {removed,errors}=await removeShared(post,removeSel);setBusy(false);
+     if(removed.length){update(removeFrom(post,removed));back();}
+     setNotice(errors.length?'⚠ '+errors.join(' '):'Deleted from '+list(removed)+'.');
+   }}/>
  </>}
  {screen==='editScheduled'&&<><T style={s.h3}>Caption</T>{field('Caption',entry,setEntry,'Write your market update…')}<ScheduleFields value={date} onChange={setDate}/>{!(Date.parse(date)>Date.now())&&<T style={{color:C.clayText}}>Choose a future time.</T>}</>}
 

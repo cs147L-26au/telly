@@ -5,7 +5,7 @@ import { AFTER_SHARING, captionEditTargets, liveChannels, type Channel, type Pos
 
 // Editing and deleting a post that is already live. Each destination's own rules decide what can
 // change (see AFTER_SHARING); the screens say plainly which accounts will and won't be affected.
-// Simulated like publishing: nothing is sent to the platforms.
+// Instagram and Facebook changes go to the team's Meta test accounts through services/publishing.
 
 export const list = (items: string[]) => items.length <= 1 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items.at(-1);
 
@@ -16,7 +16,7 @@ export function EditSharedCaption({ post, value, onChange }: { post: Post; value
     <TextInput multiline accessibilityLabel="Caption" value={value} onChangeText={onChange} placeholder="Write your market update…" placeholderTextColor={C.muted} style={s.input} />
     <Card style={{ gap: 6, padding: 14 }}>
       <T>✓ Updates on {list(updates)}.</T>
-      {unchanged.map(c => <T key={c} style={s.muted}>{c === 'Newsletter' ? 'The newsletter was already sent, so it keeps the original wording.' : `${c} captions can’t be changed after posting, so ${c} keeps the original.`}</T>)}
+      {unchanged.map(c => <T key={c} style={s.muted}>{c === 'Newsletter' ? 'The newsletter was already sent, so it keeps the original wording.' : c === 'Instagram' ? 'Instagram doesn’t let Telly change a caption after posting, so Instagram keeps the original. You can still edit it in the Instagram app.' : `${c} captions can’t be changed after posting, so ${c} keeps the original.`}</T>)}
     </Card>
   </>;
 }

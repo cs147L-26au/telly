@@ -69,10 +69,10 @@ export function writeFromStory(media: Medium[]): string {
   return media.filter(m => m.kind !== 'photo').map(m => m.text.trim()).filter(Boolean).join('\n\n');
 }
 
-// What each destination allows after a post is live. Instagram and Facebook let you edit the caption
-// (not the photo); TikTok captions are fixed once posted; a newsletter is already in inboxes.
+// What each destination allows after a post is live. Facebook lets apps edit the caption (not the photo);
+// Instagram and TikTok captions can't be changed by apps once posted; a newsletter is already in inboxes.
 export const AFTER_SHARING: Record<Channel, { editCaption: boolean; remove: boolean }> = {
-  Instagram: { editCaption: true, remove: true },
+  Instagram: { editCaption: false, remove: true },
   Facebook: { editCaption: true, remove: true },
   TikTok: { editCaption: false, remove: true },
   Newsletter: { editCaption: false, remove: false },

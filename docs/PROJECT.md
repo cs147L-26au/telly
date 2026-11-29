@@ -1,0 +1,95 @@
+# Telly
+
+Telly helps farmers market vendors say what's special this week and stay in touch with customers between markets. A vendor talks, snaps a photo or types a note; Telly drafts a post the vendor reviews, then shares or schedules it to their social accounts, and gathers customer questions in one Inbox.
+
+This is the CS 147 / CS 147L Autumn 2026 high-fidelity prototype (Expo SDK 58, React Native, TypeScript). The README covers setup and the three demo tasks; `docs/HANDOFF.md` has the feature-by-feature status and the team split.
+
+## Where it stands (Nov 29, 2026)
+
+- The app runs on the device with demo data. Account connection, scheduled delivery, sending replies and photo generation are simulated.
+- **Sharing to Instagram or Facebook posts for real** to the team's Meta test accounts: the **Jenny's Bees** Facebook Page and **@jennys_bees** on Instagram. Editing a shared caption updates Facebook, and deleting removes the post from Facebook. Deleting from Instagram waits on one more Meta permission (see Meta app). Newsletter and TikTok are still local-only.
+- A Supabase backend does the posting, runs the AI caption and reply-suggestion functions, and hosts photos. The AI functions work but no screen calls them yet.
+- Next: wire the caption and reply screens to the AI functions with the current behavior as the fallback.
+
+## Backend (Supabase)
+
+Project `telly` (ref `fiquyvvdarpncnkrpvdy`, West US / North California) in the `mutuals` organization. Dashboard: https://supabase.com/dashboard/project/fiquyvvdarpncnkrpvdy
+
+What's deployed:
+
+| Piece | Path | What it does |
+|---|---|---|
+| `caption` function | `supabase/functions/caption/` | Takes the farm profile, market days, the vendor's notes and transcripts, and up to four uploaded photos; asks Claude for a draft caption and a short title. |
+| `reply-suggestion` function | `supabase/functions/reply-suggestion/` | Takes the farm profile, market days, the customer's question and the vendor's saved replies; asks Claude for a one- or two-sentence reply. |
+| `social` function | `supabase/functions/social/` | Posts to, edits and deletes from the Meta test accounts through the Graph API (v27.0), using the `FB_PAGE_ID`, `FB_PAGE_TOKEN` and `IG_USER_ID` secrets. Its `status` action reports whether the token works and which accounts it reaches. |
+| `platform_posts` table | `supabase/migrations/` | Which Facebook post and Instagram media each Telly post became. Edits and deletes look the post up here, and a retry never posts the same thing twice. Only the server can read or write it. |
+| Shared code | `supabase/functions/_shared/` | Request checks and limits, the farm/market description both prompts use, the Claude call and the Graph API call. |
+| `post-photos` bucket | `supabase/migrations/` | Public bucket for photos. Meta and Claude both fetch photos by web address. The four sample photos live under `samples/` (`npm run backend:samples` re-uploads them). |
+
+Both functions call Claude Opus 5.5 (`claude-opus-5-5`) at low effort with structured JSON output, and they opt into Anthropic's server-side fallback, which reruns a request on another model if Opus 5.5 declines it. Each call logs its token usage in the Supabase function logs. A caption draft costs about 3 cents.
+
+### Running it
+
+The app reads the backend address and publishable key from `.env` (copy `.env.example`; both values are meant to be public). Without `.env` the client reports the backend as not configured, so the demo keeps working.
+
+Deploying needs Supabase CLI access to the project (ask the project owner for an invite):
+
+```sh
+npm run backend:link      # once per checkout
+npm run backend:secrets   # pushes supabase/functions/.env (ANTHROPIC_API_KEY=...) to the server
+npm run backend:deploy    # applies migrations, then deploys the functions
+```
+
+`backend:deploy` asks for the database password; the project owner keeps it in `supabase/.env.local`, which is never committed.
+
+### Posting to the Meta test accounts
+
+Any copy of the app with `.env` (the web app or a phone in Expo Go) posts to the real test accounts when you share to Instagram or Facebook. Copies without `.env` keep the old local result.
+
+- `src/services/publishing.ts` decides where each destination goes. It sends Instagram and Facebook to the `social` function and keeps the old local result for everything else. `?failPublish=Facebook` still rehearses a failed delivery without contacting Meta.
+- Each account succeeds or fails on its own, and the app's retry only resends the ones that failed. Sharing to both takes about 11–13 seconds, mostly Instagram processing the photo, so the confirm button shows "Sharing…" for a while.
+- The server identifies each post by a random ID the app keeps per device or browser plus the post's own ID (`thisDevice` in `publishing.ts`). The demo drafts have the same IDs in every copy of the app, so without the device part a second rehearsal from a fresh browser would be treated as a retry and wouldn't post. Retries, edits and deletes from the same browser still find their post.
+- Instagram needs a JPEG photo. A post with no photo, or a PNG, fails on Instagram with a message that says so; Facebook takes text-only posts and any photo type.
+- Instagram doesn't let apps edit a caption after posting, so `AFTER_SHARING` in `src/model/prototype.ts` now lists Instagram captions as fixed, and the edit screen tells the vendor to edit it in the Instagram app instead. Facebook captions update.
+- The two posts Telly lists as already shared (`postedSeeds`) were never posted to the test accounts, so editing or deleting them reports that Telly didn't post them there.
+- The app still shows its demo account names (`@jennyshoney`, Jenny’s Farm), whatever the test accounts are called.
+- `npm run test:e2e` builds with `EXPO_NO_DOTENV=1`, so the browser tests stay in demo mode and never post to the real accounts.
+- Not covered: scheduled posts don't go out at their scheduled time, and phone photo uploads haven't been tried on a real device.
+
+### Security notes
+
+- The Claude key exists only as a Supabase secret, never in the app.
+- The app has no sign-in, so the functions accept any caller with the publishable key (`verify_jwt = false` in `supabase/config.toml`, because the new publishable keys aren't JWTs). Requests are capped at 20 KB, notes at 12 × 2,000 characters, photos at four, and photo addresses must point into the `post-photos` bucket. Set a monthly spend limit on the Anthropic key as the backstop.
+- Anyone with the publishable key can upload to `post-photos`, but only JPEG, PNG or WebP up to 10 MB, and nobody can overwrite or delete through the app.
+- The Meta Page token exists only as a Supabase secret. Anyone with the publishable key could make the `social` function post to the test accounts; they're throwaway test accounts, so that's acceptable for the class, but don't connect a real business's Page this way.
+
+## Integration plan for the final (Dec 3–4)
+
+- **Real:** Instagram and Facebook publishing, Facebook caption edits, and deletion (done); AI captions and reply suggestions (backend done, screens not wired); Talk on iPhone with `expo-speech-recognition` in a development build.
+- **Stays simulated:** TikTok (apps TikTok hasn't audited can only post privately), the newsletter, scheduled delivery, video and audio generation, and real DMs.
+
+## Meta app
+
+Development mode is enough for the demo: everyone with a role on the app can connect their own Page and Instagram account without review. App Review (needed before anyone outside the team can connect) requires Meta Business Verification with legal business documents, so it's out of reach for this class.
+
+Connected (Nov 29): the Jenny's Bees Page and @jennys_bees, with a Page token that doesn't expire. Meta's data access for it lasts until Feb 20, 2027. The token is still missing `instagram_manage_contents`, so deleting an Instagram post from Telly fails with a message telling the vendor to delete it in the Instagram app. To fix it, redo the steps below with that permission ticked.
+
+### Connecting or reconnecting the accounts
+
+Telly needs a Page token that doesn't expire. A token copied straight out of Graph API Explorer lasts only an hour or two, which is why the first token stopped working on Nov 22. To get a lasting one:
+
+1. In Graph API Explorer, pick the Telly app, choose **Get User Access Token**, and tick `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish` and `instagram_manage_contents`. Choose the test Page when Facebook asks which Pages to allow.
+2. Add these lines to `supabase/.env.local`, the project owner's local secrets file, which is never committed:
+   ```
+   META_APP_ID=...         # App settings → Basic → App ID
+   META_APP_SECRET=...     # App settings → Basic → App secret
+   META_USER_TOKEN=...     # the token from step 1
+   ```
+   Add `FB_PAGE_ID=...` too if your Facebook user manages more than one Page.
+3. Run `npm run backend:meta`. It exchanges the token for a long-lived one, takes the Page's token (which doesn't expire) and the linked Instagram account, and saves `FB_PAGE_ID`, `FB_PAGE_TOKEN` and `IG_USER_ID` in Supabase without printing them. It also lists any missing permissions.
+4. Check it with the `social` function's `status` action:
+   ```sh
+   curl -s -X POST "$EXPO_PUBLIC_SUPABASE_URL/functions/v1/social" -H "apikey: $EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" -d '{"action":"status"}'
+   ```
+
+Meta's data access for a Page token lasts 90 days, so run step 3 again with a fresh Explorer token if posting stops working after that.
