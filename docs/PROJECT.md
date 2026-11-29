@@ -63,6 +63,10 @@ Any copy of the app with `.env` (the web app or a phone in Expo Go) posts to the
 - Anyone with the publishable key can upload to `post-photos`, but only JPEG, PNG or WebP up to 10 MB, and nobody can overwrite or delete through the app.
 - The Meta Page token exists only as a Supabase secret. Anyone with the publishable key could make the `social` function post to the test accounts; they're throwaway test accounts, so that's acceptable for the class, but don't connect a real business's Page this way.
 
+### Keeping the project awake
+
+Supabase pauses free projects after 7 days without activity. `.github/workflows/supabase-keep-alive.yml` calls the database function `keep_alive()` every other day (and on demand from the Actions tab), which records the time in `keep_alive_pings`. GitHub only runs scheduled workflows from the default branch, so the schedule starts once the workflow is on `main`. GitHub also turns off scheduled workflows in a repository that's had no commits for 60 days.
+
 ## Integration plan for the final (Dec 3–4)
 
 - **Real:** Instagram and Facebook publishing, Facebook caption edits, and deletion (done); AI captions and reply suggestions (backend done, screens not wired); Talk on iPhone with `expo-speech-recognition` in a development build.
