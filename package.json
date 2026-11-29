@@ -16,7 +16,10 @@
     "build:web": "expo export --platform web",
     "test": "npm run typecheck && node --test tests/state.test.mjs",
     "test:e2e": "npm run build:web && node tests/e2e.cjs",
-    "serve:web": "node tests/serve.cjs"
+    "serve:web": "node tests/serve.cjs",
+    "backend:link": "supabase link --project-ref fiquyvvdarpncnkrpvdy",
+    "backend:secrets": "supabase secrets set --env-file supabase/functions/.env",
+    "backend:deploy": "supabase db push && supabase functions deploy --use-api"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
