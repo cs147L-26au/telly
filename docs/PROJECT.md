@@ -10,6 +10,7 @@ This is the CS 147 / CS 147L Autumn 2026 high-fidelity prototype (Expo SDK 58, R
 - **Sharing to Instagram or Facebook posts for real** to the team's Meta test accounts: the **Jenny's Bees** Facebook Page and **@jennys_bees** on Instagram. Editing a shared caption updates Facebook, and deleting removes the post from Facebook. Deleting from Instagram waits on one more Meta permission (see Meta app). Newsletter and TikTok are still local-only.
 - A Supabase backend does the posting, runs the AI caption and reply-suggestion functions, and hosts photos. The AI functions work but no screen calls them yet.
 - Next: wire the caption and reply screens to the AI functions with the current behavior as the fallback.
+- The demo video is built with Remotion in `video/`, from a plain screen recording plus a timeline of what to say and show (see Demo video). It currently uses a stand-in recording made from the web build.
 
 ## Backend (Supabase)
 
@@ -97,3 +98,68 @@ Telly needs a Page token that doesn't expire. A token copied straight out of Gra
    ```
 
 Meta's data access for a Page token lasts 90 days, so run step 3 again with a fresh Explorer token if posting stops working after that.
+
+## Demo video (Remotion)
+
+`video/` is a separate Remotion project with its own `package.json`. It isn't part of the Expo app, and the app's `tsconfig.json` excludes it. It turns a plain screen recording into a 1920×1080, 30 fps demo video in four scenes:
+
+1. An intro where the sprout grows out of the wordmark, as in the app's launch screen.
+2. A "how it works" strip of four steps.
+3. The recording inside a phone frame, with narration beside it.
+4. A closing summary.
+
+All the colors, Figtree headings, the sprout and the leaf come from the app (`src/components/ui.tsx` and `src/components/Brand.tsx`).
+
+```sh
+cd video
+npm install
+npm run studio    # live preview in the browser; scrub, and edits reload instantly
+npm run render    # writes video/out/telly-demo.mp4 (a few minutes)
+```
+
+`npm run render` uses Remotion's Node API (`video/scripts/render.mjs`). The `npx remotion render` command crashed its headless Chrome in the environment where the project was built, but the Node API rendered fine there.
+
+### Using a real recording
+
+1. Put the file in `video/public/` (MP4 or MOV). Recordings and renders are gitignored. The phone frame adapts to the recording's shape, so an iPhone screen recording, a simulator recording and the web app at 390×844 all work.
+2. In `video/src/timeline.ts`, set `recording.file` to its name. Set `keepAudio: true` to keep a voiceover recorded with it; sped-up parts are always muted.
+3. Replace `clips` and `beats`. Every time is in seconds of the **raw** recording, as a number (`12.5`) or `"m:ss"` (`"1:02.5"`). Cutting or speeding up one part never shifts the other beats.
+
+**Clips** decide which parts of the recording play:
+
+- `{from, to}` plays that stretch. Anything between two clips is cut. An empty `clips` list plays the whole recording.
+- Adding `speed: 3` fast-forwards a stretch, with a "3×" badge and an optional `label`. Use it for the 11–13 s Instagram upload after **Share post**.
+- `{freeze: t, seconds: 2}` holds the frame at time t. This gives a chapter title or callout time to land while the screen sits still.
+
+**Beats** decide what appears, in time order:
+
+- `{at, chapter, short}` starts a task. A large title settles into the header, and the progress bar at the top labels the task with `short`. A callout that starts within 1.8 s of a chapter waits for the title to settle.
+- `{at, say, detail}` shows a callout on the right. It lasts until the next callout or chapter, until its own `until` time, or for at most 6 s. It can also take:
+  - `ring`: a box on the screen to spotlight, dimming everything else.
+  - `zoom`: a point to zoom the phone toward (`scale`, default 1.45).
+  - `checks`: a list of ✓ pills.
+  - `burst`: leaf confetti.
+- `{at, tap: {x, y}}` draws a tap ripple. Screen recordings don't show touches, so this is how viewers see where you tapped.
+- `{at, step}` shows the app's Gather › Caption › Review › Share pills with that step current. `step: null` hides them.
+- Positions are fractions of the phone screen. x runs from 0 at the left edge to 1 at the right, and y from 0 at the top to 1 at the bottom. A box is `{x, y, w, h}` measured from its top-left corner.
+
+The intro, "how it works" and closing text live in `video/src/copy.ts`. Filling in `team` adds a line of names to the closing scene.
+
+**Copy rule:** the video only claims what the app does today. The "Telly drafted" post and the suggested reply are prewritten in the prototype, and **Use notes as caption** copies the notes. So the video says "Telly drafted this week's post" (the app's own label) but never says AI wrote a caption. A scheduled post is stored and can be edited, but nothing sends it at the scheduled time. Update `timeline.ts` and `copy.ts` if the AI caption screen is wired up before recording.
+
+### The stand-in recording
+
+The current timeline is keyed to `video/public/placeholder.mp4`, a 2× recording of the three README tasks. It comes from the demo-mode web build, which never contacts Meta:
+
+```sh
+EXPO_NO_DOTENV=1 npm run build:web           # at the project root
+cd video && npm run placeholder              # needs ffmpeg (brew install ffmpeg); writes public/placeholder.mp4
+```
+
+The log gives each tap's time and position. In demo mode, sharing finishes instantly, but the "Live on Instagram and Facebook" callout describes the real recording made with `.env`.
+
+### Recording tips
+
+- Start from a fresh demo state (see "Reset the demo" in the README), keep Reduce Motion off so the transitions show, and pause about a second on each screen.
+- Record the three tasks in one take. Cuts and freezes handle the pacing afterwards.
+- Leave the Instagram upload wait in; a speed-up clip covers it.
