@@ -6,7 +6,7 @@ This is the CS 147 / CS 147L Autumn 2026 high-fidelity prototype (Expo SDK 58, R
 
 ## Set up the prototype for testing
 
-You need **Node 22.23.3** (see `.nvmrc`; with nvm, run `nvm use`) and npm. For live caption and reply suggestions, use the `.env` submitted through Canvas. Without it, the app runs in local demo mode.
+You need **Node 22.23.3** (see `.nvmrc`; with nvm, run `nvm use`) and npm. The seeded demo runs without credentials. For live caption and reply suggestions, place the Canvas `.env` in the project root and use a Supabase project with the Edge Functions deployed and `ANTHROPIC_API_KEY` configured as a server-side function secret.
 
 ```sh
 npm ci
@@ -103,10 +103,6 @@ npm run test:e2e  # builds the web export, serves it, runs the browser walkthrou
 - `docs/HANDOFF.md`: what works, what's simulated, the work list and the proposed split.
 - `docs/HE-coverage.md`: all 51 heuristic-evaluation problems with status and evidence.
 - `docs/evidence/`: before (evaluated Figma med-fi) and after screenshots, comparison slides, and `deck-groups/` images for the team's HE slides.
-
-## Team contributions
-
-**Emma Di (CS HCI, junior)** led Telly's interaction design, screen layouts, and core task flows. As the only CS 147 student on the CS 147L team, she brought the course's human-centered design process to the project and iterated with teammates on navigation, task clarity, and visual hierarchy.
 
 ## AI implementation record
 
