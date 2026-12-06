@@ -104,6 +104,10 @@ npm run test:e2e  # builds the web export, serves it, runs the browser walkthrou
 - `docs/HE-coverage.md`: all 51 heuristic-evaluation problems with status and evidence.
 - `docs/evidence/`: before (evaluated Figma med-fi) and after screenshots, comparison slides, and `deck-groups/` images for the team's HE slides.
 
+## Team contributions
+
+**Emma Di (CS HCI, junior)** led Telly's interaction design, screen layouts, and core task flows. As the only CS 147 student on the CS 147L team, she brought the course's human-centered design process to the project and iterated with teammates on navigation, task clarity, and visual hierarchy.
+
 ## AI implementation record
 
 An AI coding assistant was used to implement and revise the prototype's screens and interactions, including:
