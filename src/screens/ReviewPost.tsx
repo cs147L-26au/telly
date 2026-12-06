@@ -1,10 +1,10 @@
 import {photoSource} from '../components/PhotoLibrary';
 import React from 'react';
 import {Image,Pressable,View} from 'react-native';
-import {C,Card,Link,s,T} from '../components/ui';
+import {Button,C,Card,Link,s,T} from '../components/ui';
 import {Post} from '../model/prototype';
 
-export function ReviewPost({post,editCaption,editStory}:{post:Post;editCaption:()=>void;editStory:()=>void}){
+export function ReviewPost({post,editCaption,editStory,savedDraft,onDeleteDraft}:{post:Post;editCaption:()=>void;editStory:()=>void;savedDraft:boolean;onDeleteDraft:()=>void}){
   const photos=post.media.filter(m=>m.kind==='photo'&&m.uri);
   const inputs=(['note','voice','photo'] as const).map(kind=>{
     const count=post.media.filter(m=>m.kind===kind).length;
@@ -23,5 +23,6 @@ export function ReviewPost({post,editCaption,editStory}:{post:Post;editCaption:(
       <View style={{flex:1}}><T style={s.h3}>Added to post</T><T style={s.muted}>{inputs||'Nothing added yet'}</T></View>
       <Link label="Edit notes & photos" onPress={editStory}/>
     </View>
+    {savedDraft&&<View style={{paddingTop:4}}><Button destructive label="Delete draft" onPress={onDeleteDraft}/></View>}
   </>;
 }

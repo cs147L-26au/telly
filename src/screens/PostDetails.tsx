@@ -31,7 +31,7 @@ export default function PostDetails({ post, account, onDelete, onEdit, onPreview
   };
   return <>
     <T style={s.title}>{post.title}</T>
-    {shared && <View style={{alignSelf:'flex-start',backgroundColor:C.soft,paddingHorizontal:12,paddingVertical:5,borderRadius:16}}><T style={{color:C.green,fontWeight:'600'}}>✓ Shared</T></View>}
+    {shared && <View style={{alignSelf:'flex-start',backgroundColor:C.soft,paddingHorizontal:12,paddingVertical:5,borderRadius:16}}><T style={{color:C.green,fontWeight:'600'}}>✓ Shared to {live.join(' · ')}</T></View>}
     {failed && <View style={{alignSelf:'flex-start',backgroundColor:C.clayTint,paddingHorizontal:12,paddingVertical:5,borderRadius:16}}><T style={{color:C.clayText,fontWeight:'600'}}>⚠ Needs attention</T></View>}
 
     <View style={{backgroundColor:C.sand,borderRadius:16,padding:14,gap:4}}>

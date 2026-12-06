@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { type Channel, type Delivery, type Post } from '../model/prototype';
-import { backendConfigured, callFunction, uploadPhoto, type BackendResult } from './backend';
+import { metaPublishingEnabled, callFunction, uploadPhoto, type BackendResult } from './backend';
 
 /** Destinations Telly posts to for real, on the team's Meta test accounts, when the backend is set up. */
 export const META_CHANNELS: Channel[] = ['Instagram', 'Facebook'];
@@ -29,7 +29,7 @@ function thisDevice() {
 const shareKey = async (post: Post) => `${await thisDevice()}:${post.id}`;
 
 const offline = () => Platform.OS === 'web' && !navigator.onLine;
-const sentToMeta = (channels: Channel[]) => backendConfigured ? channels.filter(c => META_CHANNELS.includes(c)) : [];
+const sentToMeta = (channels: Channel[]) => metaPublishingEnabled ? channels.filter(c => META_CHANNELS.includes(c)) : [];
 
 /** On web, `?failPublish=Facebook` makes the first attempt to that destination fail, to rehearse a retry. */
 function failsForRehearsal(channel: Channel) {
