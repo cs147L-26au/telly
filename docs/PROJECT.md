@@ -4,12 +4,11 @@ Telly helps farmers market vendors say what's special this week and stay in touc
 
 This is the CS 147 / CS 147L Autumn 2026 high-fidelity prototype (Expo SDK 58, React Native, TypeScript). The README covers setup and the three demo tasks; `docs/HANDOFF.md` has the feature-by-feature status and the team split.
 
-## Where it stands (Nov 29, 2026)
+## Where it stands (Dec 5, 2026)
 
 - The app runs on the device with demo data. Account connection, scheduled delivery, sending replies and photo generation are simulated.
-- **Sharing to Instagram or Facebook posts for real** to the team's Meta test accounts: the **Jenny's Bees** Facebook Page and **@jennys_bees** on Instagram. Editing a shared caption updates Facebook, and deleting removes the post from Facebook. Deleting from Instagram waits on one more Meta permission (see Meta app). Newsletter and TikTok are still local-only.
-- A Supabase backend does the posting, runs the AI caption and reply-suggestion functions, and hosts photos. The AI functions work but no screen calls them yet.
-- Next: wire the caption and reply screens to the AI functions with the current behavior as the fallback.
+- When `EXPO_PUBLIC_META_PUBLISHING_ENABLED=true`, sharing to Instagram or Facebook posts to the team's Meta test accounts: the **Jenny's Bees** Facebook Page and **@jennys_bees** on Instagram. Facebook captions can be edited; Instagram and Facebook posts can be deleted subject to Meta permissions. Newsletter and TikTok stay local-only.
+- Supabase Edge Functions call Anthropic Claude for captions and reply suggestions, upload picked photos to Supabase Storage, and call Meta's Graph API for social publishing. The caption and reply screens are wired to the AI functions. Meta publishing is off by default.
 - The demo video is built with Remotion in `video/`, from a plain screen recording plus a timeline of what to say and show (see Demo video). It currently uses a stand-in recording made from the web build.
 
 ## Backend (Supabase)
@@ -45,7 +44,7 @@ npm run backend:deploy    # applies migrations, then deploys the functions
 
 ### Posting to the Meta test accounts
 
-Any copy of the app with `.env` (the web app or a phone in Expo Go) posts to the real test accounts when you share to Instagram or Facebook. Copies without `.env` keep the old local result.
+The app posts to real test accounts only when `.env` contains `EXPO_PUBLIC_META_PUBLISHING_ENABLED=true` and the Supabase `social` function has valid Meta secrets. Keep this flag false for a local demo. With it false, sharing returns a local demo result and does not touch Meta or the `platform_posts` table.
 
 - `src/services/publishing.ts` decides where each destination goes. It sends Instagram and Facebook to the `social` function and keeps the old local result for everything else. `?failPublish=Facebook` still rehearses a failed delivery without contacting Meta.
 - Each account succeeds or fails on its own, and the app's retry only resends the ones that failed. Sharing to both takes about 11–13 seconds, mostly Instagram processing the photo, so the confirm button shows "Sharing…" for a while.
@@ -68,10 +67,11 @@ Any copy of the app with `.env` (the web app or a phone in Expo Go) posts to the
 
 Supabase pauses free projects after 7 days without activity. `.github/workflows/supabase-keep-alive.yml` calls the database function `keep_alive()` every other day (and on demand from the Actions tab), which records the time in `keep_alive_pings`. GitHub only runs scheduled workflows from the default branch, so the schedule starts once the workflow is on `main`. GitHub also turns off scheduled workflows in a repository that's had no commits for 60 days.
 
-## Integration plan for the final (Dec 3–4)
+## Current scope
 
-- **Real:** Instagram and Facebook publishing, Facebook caption edits, and deletion (done); AI captions and reply suggestions (backend done, screens not wired); Talk on iPhone with `expo-speech-recognition` in a development build.
+- **Real when configured:** Instagram/Facebook publishing, Facebook caption edits, deletion where Meta permissions allow, AI caption/reply suggestions, and photo uploads.
 - **Stays simulated:** TikTok (apps TikTok hasn't audited can only post privately), the newsletter, scheduled delivery, video and audio generation, and real DMs.
+- **Talk on iPhone:** uses iOS keyboard dictation in the transcript field; it is not a separate in-app microphone recorder.
 
 ## Meta app
 

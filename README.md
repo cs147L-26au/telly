@@ -6,7 +6,7 @@ This is the CS 147 / CS 147L Autumn 2026 high-fidelity prototype (Expo SDK 58, R
 
 ## Set up the prototype for testing
 
-You need **Node 22.23.3** (see `.nvmrc`; with nvm, run `nvm use`) and npm.
+You need **Node 22.23.3** (see `.nvmrc`; with nvm, run `nvm use`) and npm. For live caption and reply suggestions, use the `.env` submitted through Canvas. Without it, the app runs in local demo mode.
 
 ```sh
 npm ci
@@ -15,11 +15,13 @@ npm run web
 
 Open the URL Expo prints. It's a `localhost` address, so it only works on the computer running the command. Each teammate runs their own copy.
 
-**On a phone (Expo Go):** run `npm start` and scan the QR code with the Expo Go app (SDK 58). The phone and computer must be on the same Wi‑Fi. If the network blocks that, use `npm run start:tunnel`.
+**On a phone (Expo Go, for development only):** run `npm start` and scan the QR code with the Expo Go app (SDK 58). The phone and computer must be on the same Wi‑Fi. If the network blocks that, use `npm run start:tunnel`.
 
 **iOS Simulator (Mac with Xcode):** `npm run ios`.
 
-**Development build:** see `docs/BUILD-SETUP.md`. The EAS project is configured in `app.json` and `eas.json`.
+**Standalone app:** use the EAS `preview` profile for an installable iOS or Android build; see `docs/BUILD-SETUP.md`. The development-client/TestFlight profile needs a running Metro server, while `preview` bundles the JavaScript into the app.
+
+Sharing note: `EXPO_PUBLIC_META_PUBLISHING_ENABLED` is `false` by default. Set it to `true` only for a deliberate run against the team's Meta test accounts; this makes sharing publish to Instagram/Facebook and writes the platform-post mapping to Supabase. Never use real vendor accounts for the demo.
 
 ### Reset the demo
 
@@ -39,44 +41,34 @@ Switch it off to see the motion, and turn it back on afterwards if that's your u
 
 Vendors use Telly in the days before a market and in quiet moments at the stall: to announce what's fresh, schedule a post for market morning, and answer questions customers send on Instagram or Facebook.
 
-1. **Share a post Telly drafted for this week (simple).**
+1. **Create and share a post for this week (simple).**
    - In Studio, open "Wildflower honey is back" under *Ready to review*.
-   - Check the caption, choose destinations, pick *Post now*, confirm and share.
-   - The draft becomes the shared post. Open it from Studio → All posts → Posted, where you can also edit its caption or delete it from chosen accounts.
+   - Check and edit the caption. When the backend is configured, *Draft with Telly* requests a caption from the Supabase `caption` function, which calls Anthropic Claude.
+   - Choose destinations, preview the platform format, then confirm. With Meta publishing enabled, the Edge Function publishes to the test accounts and records each platform post in Supabase. Otherwise the share is a local demo result.
+   - Open it from Studio → All posts → Posted to see every destination and its status.
 2. **Answer a customer's question (moderate).**
    - In Inbox, tap *Reply to maria.eats*.
-   - Use or edit Telly's suggestion, or write your own.
-   - Review it and send. The reply moves to *Sent*, where you can edit or delete it.
+   - Use or edit Telly's suggestion, or write your own. With the backend configured, Telly requests a fresh suggestion from the Supabase `reply-suggestion` function, which calls Anthropic Claude.
+   - Review and send. Replies are stored locally and move to *Sent*; they are not sent to Instagram/Facebook DMs.
 3. **Tell Telly what's special and schedule a post before the market (complex).**
    - In Studio, start with Talk, Photo or Type.
    - Add material, tap *Write caption*, then *Review post*.
-   - Choose destinations, pick *Schedule for later* (Telly suggests a time before the next market), and confirm.
+   - Choose destinations, pick *Schedule for later* (Telly suggests a time before the next market), and confirm. Scheduling is saved in the app; no background service publishes it automatically yet.
 
-## Limitations (Wizard of Oz and hard-coded)
+## What is live and what is simulated
 
-- **Simulated, nothing leaves the device:**
-  - Connecting accounts (no OAuth).
-  - Publishing (`src/services/publishing.ts` returns fake results).
-  - Scheduled delivery (a time and status are stored; no background job posts).
-  - Sending replies.
-  - Editing or deleting a shared post. Each platform's real limits are respected: Instagram and Facebook allow caption edits; TikTok captions are fixed; a newsletter can't be recalled.
-  - Add `?failPublish=Facebook` to the URL to rehearse a partial failure and retry.
-- **No AI service is called:**
-  - "Use notes as caption" copies your notes and transcripts.
-  - Telly's suggested replies and the Wildflower draft are prewritten.
-  - Photo *Generate* picks the bundled farm photo that best matches your description and labels it "✦ Generated".
-- **Hard-coded content:**
+- **Live when configured:** caption drafting and reply suggestions call Anthropic through Supabase Edge Functions; picked photos can upload to Supabase Storage. The `social` Edge Function calls Meta's Graph API and reads/writes the `platform_posts` table when `EXPO_PUBLIC_META_PUBLISHING_ENABLED=true`.
+- **Simulated/local:** account connection (no OAuth); sharing when the Meta flag is false; scheduled delivery (no background job); customer DM sending; TikTok and Newsletter publishing; editing/deleting seed posts that were never published by Telly; and generated demo photos (which choose from bundled farm images).
+- **Local persistence:** drafts, profile, market days, team and inbox replies are stored on the device. They do not sync across devices or users.
+- **Hard-coded demo content:**
   - Jenny's Farm and its team.
   - Two market days.
   - Sample posts, including two already-shared posts.
   - Customer messages.
   - Four bundled farm photos.
-- **Storage:** on the device only (browser storage on the web, AsyncStorage on phones). There's no sign-in, shared database or sync.
-- **Input:**
-  - Talk uses the browser's speech recognition where supported (Chrome, Safari) and needs microphone permission. Elsewhere, type or use keyboard dictation.
-  - On iOS, Talk is typing or keyboard dictation only.
-  - Camera roll and Take photo use the native picker on phones (not yet tested on a physical device), and a file chooser on the web.
-- **Team, farm profile and market days** are edited locally. There are no real invitations or permissions.
+- **Talk input:** browser speech recognition where supported; on iOS, the Talk screen opens the text field and uses iOS keyboard dictation. It is not a separate in-app audio recording.
+- Camera roll and Take photo use the native picker on phones and a file chooser on the web.
+- Team, farm profile and market days are edited locally; there are no real invitations or permissions.
 
 ## Accessibility
 
@@ -122,6 +114,10 @@ An AI coding assistant was used to implement and revise the prototype's screens 
 
 It was also used to capture and lay out the before/after screenshots and to draft this README and the handoff notes. The team reviewed the results in the browser and the iOS Simulator. The UI revision plan, design rationale and course reflections are written by the team without AI, as Assignment 8 requires.
 
-## Secrets
+## Submission environment file
 
-Never commit passwords, access tokens, signing keys or `.env` files. Future integrations must keep private credentials on a server.
+Upload `.env` through Canvas as required by the assignment; it is gitignored and must not be committed. The app-side Supabase URL and publishable key are public client settings. Private Anthropic and Meta credentials stay as Supabase server secrets and must never be put in the app's `.env`.
+
+## Libraries added beyond the course starter
+
+The app uses AsyncStorage for device persistence, `expo-image-picker` for photos, Reanimated for native transitions, `react-native-svg` for the Telly mark, and Figtree via Expo Google Fonts. The starter supplies Expo Router and the core React Native runtime.
