@@ -49,7 +49,7 @@ console.log('PASS rolling calendar, deletion/cancel, farm profile, team role, di
 await p.evaluate(()=>localStorage.clear());await p.goto((process.env.TELLY_URL||'http://127.0.0.1:8184')+'/');await p.waitForTimeout(800);
 await tab('All posts');await p.getByRole('button',{name:/^Posted, \d+ posts?$/}).click();await settled();
 await click('First spring harvest');await txt('Shared post');
-await click('Edit caption');await field('Caption').fill('Harvest is in! Thank you, bees.');await click('Save caption');await txt('Caption updated on Instagram and Facebook.');await txt('Harvest is in! Thank you, bees.');
+await click('Edit caption');await field('Caption').fill('Harvest is in! Thank you, bees.');await txt('Instagram doesn’t let Telly change a caption after posting, so Instagram keeps the original. You can still edit it in the Instagram app.');await click('Save caption');await txt('Caption updated on Facebook.');await txt('Harvest is in! Thank you, bees.');
 await click('Delete post');await p.getByRole('checkbox',{name:'Delete from Facebook'}).click();await click('Delete from Instagram');await txt('Deleted from Instagram.');await txt('Deleted from Instagram');
 assert.equal(await b('View Instagram post').count(),0);await b('View Facebook post').waitFor();
 {const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('telly-prototype-v1')).posts.find(x=>x.id==='harvest'));assert.equal(saved.caption,'Harvest is in! Thank you, bees.');assert.deepEqual(saved.deliveries.map(d=>[d.channel,!!d.removed]),[['Instagram',true],['Facebook',false]]);assert.equal(saved.status,'posted');}

@@ -14,10 +14,10 @@ test('retry targets only failed deliveries and retains previous success and draf
 test('only text goes into suggested caption, in story order',()=>assert.equal(writeFromStory([{kind:'photo',text:'file.png'},{kind:'voice',text:'  Fresh mint  '},{kind:'note',text:'Saturday'}]),'Fresh mint\n\nSaturday'));
 
 test('shared posts: caption edits and removal follow each destination',()=>{
-  const shared={...draft,status:'posted',channels:['Instagram','TikTok','Newsletter'],deliveries:[{channel:'Instagram',status:'success'},{channel:'TikTok',status:'success'},{channel:'Newsletter',status:'success'}]};
-  assert.deepEqual(captionEditTargets(shared),{updates:['Instagram'],unchanged:['TikTok','Newsletter']});
+  const shared={...draft,status:'posted',channels:['Instagram','Facebook','TikTok','Newsletter'],deliveries:[{channel:'Instagram',status:'success'},{channel:'Facebook',status:'success'},{channel:'TikTok',status:'success'},{channel:'Newsletter',status:'success'}]};
+  assert.deepEqual(captionEditTargets(shared),{updates:['Facebook'],unchanged:['Instagram','TikTok','Newsletter']});
   const removed=removeFrom(shared,['Instagram','Newsletter']);
-  assert.deepEqual(liveChannels(removed),['TikTok','Newsletter']);
-  assert.equal(removed.deliveries.length,3);
+  assert.deepEqual(liveChannels(removed),['Facebook','TikTok','Newsletter']);
+  assert.equal(removed.deliveries.length,4);
   assert.equal(removed.status,'posted');
 });

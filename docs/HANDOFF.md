@@ -1,8 +1,8 @@
 # Telly team handoff
 
-**Use the `main` branch.** Clone or pull it, then follow the setup in the README (Node 22.23.3, `npm ci`, `npm run web`). Emma's `localhost` links only work on her computer, so run your own copy.
+**Current source:** `prototype/high-fidelity-demo`. At this checkpoint it has not been merged into the default `main` branch; use it to review the latest app. After it is merged, graders and teammates should use `main`. Follow the README setup (Node 22.23.3, `npm ci`, `npm run web`). Emma's `localhost` links only work on her computer, so run your own copy.
 
-Checkpoint: Nov 19–20 (10-minute talk plus a short demo). Final: Dec 3–4.
+The feature table below is a Nov 19–20 checkpoint snapshot and predates the backend integrations. For current runtime behavior, see `README.md` and `docs/PROJECT.md`.
 
 ## What was verified for this handoff
 

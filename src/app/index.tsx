@@ -11,6 +11,7 @@ import {morphInPlace,morphTo,navigate,setFramed,type NavKind} from '../lib/viewT
 import {ReviewPost} from '../screens/ReviewPost';
 import {ReplyComposer} from '../screens/ReplyComposer';
 import DeleteReplyDialog from '../components/DeleteReplyDialog';
+import DeleteDraftDialog from '../components/DeleteDraftDialog';
 import Dictation from '../components/Dictation';
 import StoryHelp from '../components/StoryHelp';
 import Progress from '../components/Progress';
@@ -20,7 +21,8 @@ import { Inbox, Stall, Tab, Today } from '../screens/Home';
 import { usePrototype } from '../hooks/usePrototype';
 import { AFTER_SHARING, CHANNELS, Channel, Medium, Member, Post, Message, applyDeliveries, captionEditTargets, formatTime, freshPost, liveChannels, nextMarketDate, pendingChannels, removeFrom, validateShare, writeFromStory } from '../model/prototype';
 import {DeleteSharedPost, EditSharedCaption, list} from '../screens/SharedPostActions';
-import { publishDemo } from '../services/publishing';
+import { editSharedCaption, publish, removeShared } from '../services/publishing';
+import { backendConfigured, draftCaption, suggestReply } from '../services/backend';
 
 import {Week} from '../screens/Week';
 import {FarmForm,Team,AddMember} from '../screens/StallForms';
@@ -67,6 +69,7 @@ export default function App(){
  const [sent,setSent]=useState(false),[arrival,setArrival]=useState<string|null>(null);
  // The post just saved as a draft, highlighted in All posts until the toast goes.
  const [justSaved,setJustSaved]=useState<string|null>(null);
+ const [deletingDraft,setDeletingDraft]=useState<Post|null>(null);
  // Destinations picked on the Delete shared post screen.
  const [removeSel,setRemoveSel]=useState<Channel[]>([]);
  const [editingMarket,setEditingMarket]=useState<Market|null>(null);
@@ -88,6 +91,8 @@ export default function App(){
  // Words dictation is still recognising; shown in the transcript box until they're final.
  const [heard,setHeard]=useState('');
  const [busy,setBusy]=useState(false),lock=useRef(false);
+ const [aiTask,setAiTask]=useState<'caption'|'reply'|null>(null),[aiError,setAiError]=useState(''),[aiReplyTarget,setAiReplyTarget]=useState<string|null>(null);
+ const replySuggestionCache=useRef(new Map<string,string>());
  const go=(v:string)=>{setNotice('');setSwitched(false);setPath(p=>[...p,v]);};
  const back=()=>{
    setNotice('');setSwitched(false);
@@ -123,6 +128,30 @@ export default function App(){
  // Title from the caption's first sentence, cut at a word break so it never ends mid-word.
  const titleFrom=(text:string)=>{const first=text.trim().split('\n')[0].split(/(?<=[.!?])\s/)[0];if(first.length<=48)return first.replace(/[.]$/,'');const cut=first.slice(0,48);return cut.slice(0,cut.lastIndexOf(' ')>20?cut.lastIndexOf(' '):48).replace(/[\s,.;:–-]+$/,'')+'…';};
  const reviewCaption=()=>{setCaptionBuffer(entry.trim());update({caption:entry.trim(),title:post.title==='New market story'?titleFrom(entry):post.title});if(screen==='edit')back();else go('review');};
+ const draftWithTelly=async()=>{
+   if(aiTask)return;
+   setAiError('');setAiTask('caption');
+   try{
+     const result=await draftCaption(post.media,{farm:state.farm,markets:state.markets});
+     if(!result.ok){setAiError(result.error);return;}
+     const caption=result.value.caption.trim();
+     if(!caption){setAiError('Telly returned an empty caption. Try again.');return;}
+     const title=result.value.title.trim()||titleFrom(caption);
+     setEntry(caption);setCaptionBuffer(caption);update({caption,title});
+   }catch{setAiError('Telly couldn’t draft that caption. Try again.');}
+   finally{setAiTask(null);}
+ };
+ const draftReplyWithTelly=async(targetMessage:Message)=>{
+   if(!backendConfigured||aiTask)return;
+   setAiError('');setAiTask('reply');setAiReplyTarget(targetMessage.id);
+   try{
+     const result=await suggestReply(targetMessage,{farm:state.farm,markets:state.markets},state.savedReplies);
+     if(!result.ok){setAiError(result.error);return;}
+     replySuggestionCache.current.set(targetMessage.id,result.value);
+     setMsg(current=>current?.id===targetMessage.id?{...current,suggestion:result.value}:current);
+   }catch{setAiError('Telly couldn’t draft that reply. Try again.');}
+   finally{setAiTask(null);setAiReplyTarget(null);}
+ };
  const upcoming=nextMarket(state.markets);
  const suggestedTime=upcoming?new Date(Math.max(Date.now()+60000,upcoming.date.getTime()-7200000)).toISOString():nextMarketDate();
  const shareError=validateShare(post,state.accounts);
@@ -134,7 +163,7 @@ export default function App(){
   try{
    // The draft itself becomes the scheduled or shared post, so it never lingers as a duplicate.
    const copy=retry?post:{...post,deliveries:[]};
-   const out:Post=when==='later'&&!retry?{...copy,status:'scheduled',scheduledAt:date}:applyDeliveries(copy,await publishDemo(copy,pendingChannels(copy)));
+   const out:Post=when==='later'&&!retry?{...copy,status:'scheduled',scheduledAt:date}:applyDeliveries(copy,await publish(copy,pendingChannels(copy)));
    persist(out);setPost(out);setPreview(out.channels[0]);setManage(true);setPath(['home','result'],'push');
    setNotice(out.status==='scheduled'?'✓ Post scheduled.':out.status==='posted'?'✓ Post shared.':'⚠ Some destinations didn’t go through.');
   }finally{lock.current=false;setBusy(false);}
@@ -144,7 +173,11 @@ export default function App(){
  const previewCard=(edit=false)=> <PostPreview post={post} channel={preview} published={post.deliveries.some(d=>d.channel===preview&&d.status==='success')} onEdit={edit?editCaption:undefined}/>;
  // Previews only exist for connected accounts; unconnected platforms are explained in their destination cards.
  const picker=(channels:Channel[])=><View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{channels.filter(c=>state.accounts.includes(c)).map(c=><Pressable key={c} accessibilityRole="tab" accessibilityLabel={c+' preview'} accessibilityState={{selected:c===preview}} onPress={()=>setPreview(c)} style={{minHeight:44,justifyContent:'center',paddingHorizontal:12,borderRadius:10,borderWidth:1,borderColor:c===preview?C.green:C.line,backgroundColor:c===preview?C.soft:C.paper}}><T style={{fontSize:14,color:c===preview?C.green:C.muted,fontWeight:c===preview?'600':'400'}}>{c}</T></Pressable>)}</View>;
- const beginReply=(m:Message,own=false)=>{setMsg(m);setReply(own?'':m.suggestion);go('reply');};
+ const beginReply=(m:Message,own=false)=>{
+   const suggestion=replySuggestionCache.current.get(m.id),message=suggestion?{...m,suggestion}:m;
+   setMsg(message);setReply(own?'':message.suggestion);setAiError('');go('reply');
+   if(!suggestion&&backendConfigured&&!aiTask)void draftReplyWithTelly(message);
+ };
  // The customer's message sits in a sand panel as an incoming bubble, apart from the reply you write.
  const context=msg&&<View style={{backgroundColor:C.sand,borderRadius:16,padding:14,gap:8}}>
    <T style={{fontSize:13,fontWeight:'600',color:C.muted}}>@{msg.name} · {msg.platform} · {msg.time}</T>
@@ -163,7 +196,7 @@ export default function App(){
    {(post.media.length>0||!!post.caption)&&saveDraft(post)}
  </View>;
  if(screen==='write'||screen==='edit')action=screen==='edit'?primary('Save caption',reviewCaption,!entry.trim()):<View style={{gap:2}}>
-   {primary('Review post',reviewCaption,!entry.trim())}
+   {primary('Review post',reviewCaption,!entry.trim()||aiTask==='caption')}
    {saveDraft({...post,caption:entry.trim()||post.caption})}
  </View>;
  if(screen==='review')action=<View style={{gap:2}}>
@@ -179,10 +212,12 @@ export default function App(){
  });
  if(screen==='schedule')action=primary('Review schedule',()=>go('confirm'),!(Date.parse(date)>Date.now()));
  if(screen==='confirm')action=primary(busy?'Sharing…':when==='later'?'Schedule post':'Share post',()=>deliver(),busy||!!shareError);
- if(screen==='editShared')action=primary('Save caption',()=>{
-   const {updates}=captionEditTargets(post);
-   update({caption:entry.trim()});back();setNotice('Caption updated on '+list(updates)+'.');
- },!entry.trim()||entry.trim()===post.caption);
+ if(screen==='editShared')action=primary(busy?'Saving…':'Save caption',async()=>{
+   const {updates}=captionEditTargets(post),caption=entry.trim();
+   setBusy(true);const result=await editSharedCaption(post,updates,caption);setBusy(false);
+   if(!result.ok){setNotice('⚠ '+result.error);return;}
+   update({caption});back();setNotice('Caption updated on '+list(updates)+'.');
+ },busy||!entry.trim()||entry.trim()===post.caption);
  if(screen==='editScheduled')action=primary('Save changes',()=>{
    if(post.status!=='scheduled'||!entry.trim()||!(Date.parse(date)>Date.now()))return;
    update({caption:entry.trim(),scheduledAt:date});back();setNotice('Changes saved.');
@@ -210,7 +245,7 @@ export default function App(){
  {home&&(tab==='Studio'?<Today highlight={justSaved} openCalendar={()=>go('week')} posts={state.posts} selectPost={select} open={start} manage={manage} setManage={v=>navigate(()=>setManage(v),'fade')}/>:tab==='Inbox'?<Inbox sent={sent} setSent={v=>navigate(()=>{setArrival(null);setSent(v);},'fade')} arrival={arrival} manageReply={manageReply} messages={state.messages} review={beginReply}/>:<Stall farm={state.farm} memberCount={state.members.length+1} marketCount={state.markets.length} accounts={state.accounts} open={go}/>)}
  {screen==='week'&&<Week markets={state.markets} posts={state.posts} selectPost={select}/>}
  {screen==='editReply'&&msg&&<>{context}{field('Sent reply',reply,setReply,'Edit your reply…')}</>}
- {screen==='story'&&<StoryInputs media={post.media} edit={editMedium} remove={m=>{update({media:post.media.filter(x=>x.id!==m.id)});setNotice('Removed from draft.');}}/>}
+ {screen==='story'&&<><StoryInputs media={post.media} edit={editMedium} remove={m=>{update({media:post.media.filter(x=>x.id!==m.id)});setNotice('Removed from draft.');}}/>{state.posts.some(p=>p.id===post.id&&p.status==='draft')&&<Button destructive label="Delete draft" onPress={()=>setDeletingDraft(post)}/>}</>}
 
   {screen==='type'&&<>{field('Story note',entry,setEntry,'e.g., Our small batch of wildflower honey is back.')}</>}
  {screen==='talk'&&<><Dictation append={words=>setEntry(previous=>[previous.trimEnd(),words].filter(Boolean).join(' '))} onActive={setDictating} onPartial={setHeard} focus={()=>talkInput.current?.focus()}/>{field('Voice transcript',dictating&&heard?[entry.trimEnd(),heard].filter(Boolean).join(' '):entry,setEntry,'Type what you would tell a customer…',talkInput,!dictating)}</>}
@@ -228,11 +263,14 @@ export default function App(){
      </View>
    </View>}
    <View style={{gap:6}}>
-     <T style={s.h3}>Caption</T>
+     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8}}><T style={s.h3}>Caption</T>{screen==='write'&&<Button secondary label={aiTask==='caption'?'Drafting…':'Draft with Telly'} onPress={draftWithTelly} disabled={aiTask==='caption'||!backendConfigured||!post.media.some(m=>m.kind==='photo'||m.text.trim())}/>}</View>
+     {screen==='write'&&<T style={s.muted}>Telly uses your notes, transcript, photos and farm details. Review and edit the draft below.</T>}
+     {screen==='write'&&!backendConfigured&&<T style={s.muted}>AI drafts need Telly’s server connection.</T>}
      <TextInput multiline accessibilityLabel="Caption" value={entry} onChangeText={v=>{setEntry(v);if(screen==='write')setCaptionBuffer(v);}} placeholder="Write the words customers will see…" placeholderTextColor={C.muted} style={s.input}/>
+     {screen==='write'&&!!aiError&&<T style={{color:C.clayText}}>⚠ {aiError}</T>}
    </View>
  </>}
- {screen==='review'&&<ReviewPost post={post} editCaption={editCaption} editStory={()=>go('story')}/>}
+ {screen==='review'&&<ReviewPost post={post} editCaption={editCaption} editStory={()=>go('story')} savedDraft={state.posts.some(p=>p.id===post.id&&p.status==='draft')} onDeleteDraft={()=>setDeletingDraft(post)}/>}
  {/* One list: a checkbox row per account. Accounts that aren't connected are greyed out with a Connect button. */}
  {screen==='share'&&<><T style={s.h2}>Where should it go?</T>
    <View style={{backgroundColor:C.paper,borderRadius:16,borderWidth:1,borderColor:C.line,overflow:'hidden'}}>{CHANNELS.map((c,i)=>{
@@ -241,7 +279,7 @@ export default function App(){
    return <View key={c} style={[s.row,{minHeight:64,paddingHorizontal:14,borderTopWidth:i?1:0,borderColor:C.line,backgroundColor:chosen?C.soft:C.paper}]}>
      <Pressable accessibilityRole="checkbox" accessibilityLabel={c} accessibilityState={{checked:chosen,disabled:!connected}} disabled={!connected} onPress={toggle} style={({pressed})=>[s.row,{flex:1,minHeight:56,opacity:pressed?0.7:1}]}>
        <View style={{width:24,height:24,borderRadius:7,borderWidth:2,borderColor:chosen?C.green:connected?C.muted:C.line,backgroundColor:chosen?C.green:connected?C.paper:C.bg,alignItems:'center',justifyContent:'center'}}>{chosen&&<T style={{color:'#FFF',fontSize:14,lineHeight:17,fontWeight:'700'}}>✓</T>}</View>
-       <View style={{flex:1}}><T style={{fontWeight:'600',color:connected?C.ink:C.muted}}>{c}</T><T style={{fontSize:14,color:C.muted}}>{connected?account(c):'Not connected'}</T></View>
+       <View style={{flex:1}}><T style={{fontWeight:'600',color:connected?C.ink:C.muted}}>{c}</T><T style={{fontSize:14,color:C.muted}}>{audience[c]} · {connected?account(c):'Not connected'}</T></View>
      </Pressable>
      {!connected&&<Pressable accessibilityRole="button" accessibilityLabel={'Connect '+c} hitSlop={6} onPress={()=>connect(c)} style={({pressed})=>({minHeight:40,justifyContent:'center',paddingHorizontal:14,borderRadius:10,borderWidth:1.5,borderColor:C.green,opacity:pressed?0.7:1})}><T style={{color:C.green,fontWeight:'600',fontSize:14}}>Connect</T></Pressable>}
    </View>;})}</View>
@@ -276,7 +314,11 @@ export default function App(){
  {screen==='editShared'&&<EditSharedCaption post={post} value={entry} onChange={setEntry}/>}
  {screen==='deleteShared'&&<><DeleteSharedPost post={post} selected={removeSel} toggle={c=>setRemoveSel(sel=>sel.includes(c)?sel.filter(x=>x!==c):[...sel,c])}/>
    <Button secondary label="Keep post" onPress={back}/>
-   <Button destructive disabled={!removeSel.length} label={removeSel.length?'Delete from '+list(removeSel):'Choose where to delete it'} onPress={()=>{const gone=removeSel;update(removeFrom(post,gone));back();setNotice('Deleted from '+list(gone)+'.');}}/>
+   <Button destructive disabled={busy||!removeSel.length} label={busy?'Deleting…':removeSel.length?'Delete from '+list(removeSel):'Choose where to delete it'} onPress={async()=>{
+     setBusy(true);const {removed,errors}=await removeShared(post,removeSel);setBusy(false);
+     if(removed.length){update(removeFrom(post,removed));back();}
+     setNotice(errors.length?'⚠ '+errors.join(' '):'Deleted from '+list(removed)+'.');
+   }}/>
  </>}
  {screen==='editScheduled'&&<><T style={s.h3}>Caption</T>{field('Caption',entry,setEntry,'Write your market update…')}<ScheduleFields value={date} onChange={setDate}/>{!(Date.parse(date)>Date.now())&&<T style={{color:C.clayText}}>Choose a future time.</T>}</>}
 
@@ -286,7 +328,7 @@ export default function App(){
   return group.length>0&&<View key={String(connected)} style={{gap:6}}><T style={s.h3}>{connected?'Connected':'Available to connect'}</T><Card>{group.map((c,i)=><View key={c} style={{flexDirection:'row',alignItems:'center',borderTopWidth:i?1:0,borderColor:C.line,paddingVertical:8,gap:8}}><View style={{flex:1}}><T style={s.h3}>{c}</T><T style={{fontSize:13,color:connected?C.green:C.muted}}>{connected?'● Connected':'○ Not connected'}</T>{connected&&<T style={s.muted}>{account(c)}</T>}</View><Link destructive={connected} label={(connected?'Disconnect ':'Connect ')+c} onPress={()=>{if(connected){setDisconnect(c);go('disconnect');}else connect(c);}}/></View>)}</Card></View>;
  })}</>}
  {screen==='disconnect'&&<><T style={s.h2}>Disconnect {disconnect}?</T><T>Telly will stop posting to {account(disconnect)} on {disconnect}. Scheduled posts for it won’t go out.</T>{state.accounts.length===1&&<T style={{color:C.clayText}}>This is your last account. You won’t be able to share until you connect another.</T>}<Button secondary label="Keep connected" onPress={back}/><Button destructive label="Confirm disconnect" onPress={()=>{setState(st=>({...st,accounts:st.accounts.filter(c=>c!==disconnect)}));back();setNotice(disconnect+' disconnected.');}}/></>}
- {screen==='reply'&&msg&&<>{context}<ReplyComposer message={msg} reply={reply} change={setReply} saved={state.savedReplies} save={()=>{
+ {screen==='reply'&&msg&&<>{context}<ReplyComposer message={msg} reply={reply} change={setReply} saved={state.savedReplies} suggesting={aiTask==='reply'&&aiReplyTarget===msg.id} suggestionError={aiError} isGenerated={replySuggestionCache.current.has(msg.id)} save={()=>{
    setState(st=>({...st,savedReplies:[...new Set([...st.savedReplies,reply.trim()])]}));setNotice('Saved for future replies.');
  }}/></>}
 
@@ -309,6 +351,12 @@ export default function App(){
  {helpOpen&&<StoryHelp voice={screen==='talk'} close={()=>setHelpOpen(false)}/>}
  {deletingReply&&<DeleteReplyDialog recipient={deletingReply.name} cancel={()=>setDeletingReply(null)} remove={()=>{
    setState(st=>({...st,messages:st.messages.map(m=>m.id===deletingReply.id?{...m,reply:undefined}:m)}));setDeletingReply(null);setNotice('Reply deleted. Question returned to Inbox.');
+ }}/>}
+ {deletingDraft&&<DeleteDraftDialog title={deletingDraft.title} cancel={()=>setDeletingDraft(null)} remove={()=>{
+   const draft=deletingDraft;
+   setState(st=>({...st,posts:st.posts.filter(p=>p.id!==draft.id||p.status!=='draft')}));
+   if(post.id===draft.id){setPost(freshPost());setCaptionBuffer(null);}
+   setDeletingDraft(null);setManage(true);setJustSaved(null);finish('Draft deleted.');
  }}/>}
 
  </View>

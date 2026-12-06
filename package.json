@@ -15,8 +15,13 @@
     "web": "expo start --web --localhost",
     "build:web": "expo export --platform web",
     "test": "npm run typecheck && node --test tests/state.test.mjs",
-    "test:e2e": "npm run build:web && node tests/e2e.cjs",
-    "serve:web": "node tests/serve.cjs"
+    "test:e2e": "EXPO_NO_DOTENV=1 npm run build:web && node tests/e2e.cjs",
+    "serve:web": "node tests/serve.cjs",
+    "backend:link": "supabase link --project-ref fiquyvvdarpncnkrpvdy",
+    "backend:secrets": "supabase secrets set --env-file supabase/functions/.env",
+    "backend:deploy": "supabase db push && supabase functions deploy --use-api",
+    "backend:samples": "for id in wildflower spring lavender calave; do supabase storage cp --experimental --content-type image/jpeg assets/demo/$id.jpg ss:///post-photos/samples/$id.jpg; done",
+    "backend:meta": "node scripts/connect-meta.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/figtree": "^0.4.1",
