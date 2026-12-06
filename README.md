@@ -53,7 +53,7 @@ Vendors use Telly in the days before a market and in quiet moments at the stall:
 3. **Tell Telly what's special and schedule a post before the market (complex).**
    - In Studio, start with Talk, Photo or Type.
    - Add material, tap *Write caption*, then *Review post*.
-   - Choose destinations, pick *Schedule for later* (Telly suggests a time before the next market), and confirm. Scheduling is saved in the app; no background service publishes it automatically yet.
+   - Choose destinations, pick *Schedule for later* (Telly suggests a time before the next market), select a date and time with the calendar and time picker, then confirm. Scheduling is saved in the app; no background service publishes it automatically yet.
 
 ## What is live and what is simulated
 
@@ -120,4 +120,4 @@ Upload `.env` through Canvas as required by the assignment; it is gitignored and
 
 ## Libraries added beyond the course starter
 
-The app uses AsyncStorage for device persistence, `expo-image-picker` for photos, Reanimated for native transitions, `react-native-svg` for the Telly mark, and Figtree via Expo Google Fonts. The starter supplies Expo Router and the core React Native runtime.
+The app uses AsyncStorage for device persistence, `expo-image-picker` for photos, `@react-native-community/datetimepicker` for native calendar and time selection, Reanimated for native transitions, `react-native-svg` for the Telly mark, and Figtree via Expo Google Fonts. The starter supplies Expo Router and the core React Native runtime.
